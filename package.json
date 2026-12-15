@@ -1,0 +1,59 @@
+{
+	"name": "fireworks-fx",
+	"version": "0.1.0",
+	"description": "Configurable canvas fireworks for the browser: rockets, shells, trails, pointer interaction. No dependencies.",
+	"main": "fireworks.js",
+	"browser": "fireworks.js",
+	"exports": {
+		".": "./fireworks.js",
+		"./package.json": "./package.json"
+	},
+	"sideEffects": true,
+	"scripts": {
+		"test": "node test.js"
+	},
+	"unpkg": "fireworks.js",
+	"files": [
+		"fireworks.js",
+		"README.md",
+		"LICENSE"
+	],
+	"engines": {
+		"node": ">=14"
+	},
+	"keywords": [
+		"fireworks",
+		"particles",
+		"canvas",
+		"new-year",
+		"celebration",
+		"no-dependencies",
+		"effect",
+		"animation",
+		"background"
+	],
+	"author": "Jack Briggs",
+	"funding": [
+		{
+			"type": "github",
+			"url": "https://github.com/sponsors/Alphaproject1998"
+		},
+		{
+			"type": "ko_fi",
+			"url": "https://ko-fi.com/alphaproject1998"
+		},
+		{
+			"type": "patreon",
+			"url": "https://www.patreon.com/Alphaproject1998"
+		}
+	],
+	"license": "MIT",
+	"homepage": "https://github.com/Alphaproject1998/fireworks-fx#readme",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/Alphaproject1998/fireworks-fx.git"
+	},
+	"bugs": {
+		"url": "https://github.com/Alphaproject1998/fireworks-fx/issues"
+	}
+}

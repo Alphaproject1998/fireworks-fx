@@ -1,0 +1,1724 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>fireworks-fx demo</title>
+	<style>
+		:root {
+			--bg: #05070f;
+			--bg-2: #0d1226;
+			--panel: rgba(8, 11, 24, 0.72);
+			--line: rgba(255, 255, 255, 0.15);
+			--text: rgba(255, 255, 255, 0.9);
+			--muted: rgba(255, 255, 255, 0.5);
+			--accent: #ffb347;
+			--bad: #ff6b6b;
+		}
+
+		* {
+			box-sizing: border-box;
+		}
+
+		html {
+			min-height: 100%;
+			background: linear-gradient(175deg, var(--bg) 0%, var(--bg-2) 60%, #1b2140 100%) no-repeat;
+		}
+
+		body {
+			margin: 0;
+			min-height: 100vh;
+			font-family: system-ui, sans-serif;
+			color: var(--text);
+		}
+
+		header {
+			max-width: 900px;
+			margin: 0 auto;
+			padding: 70px 24px 30px;
+			text-align: center;
+		}
+
+		h1 {
+			margin: 0 0 8px;
+			font-size: 44px;
+			letter-spacing: -0.5px;
+		}
+
+		header p {
+			margin: 0 auto;
+			max-width: 620px;
+			color: var(--muted);
+			line-height: 1.6;
+		}
+
+		.links {
+			display: flex;
+			flex-wrap: wrap;
+			justify-content: center;
+			gap: 8px;
+			margin-top: 18px;
+		}
+
+		.links a {
+			padding: 6px 14px;
+			border: 1px solid var(--line);
+			border-radius: 6px;
+			color: var(--text);
+			font-size: 13px;
+			text-decoration: none;
+		}
+
+		.links a:hover {
+			border-color: var(--accent);
+			color: var(--accent);
+		}
+
+		.panel {
+			position: fixed;
+			top: 16px;
+			right: 16px;
+			z-index: 9500;
+			width: 300px;
+			max-height: calc(100vh - 32px);
+			overflow-y: auto;
+			padding: 16px;
+			border: 1px solid var(--line);
+			border-radius: 10px;
+			background: var(--panel);
+			backdrop-filter: blur(6px);
+			font-size: 13px;
+		}
+
+		/* Sticky insets sit inside the scroll container's padding, so the top one overshoots it and the button tucks up under the panel frame like a bookmark tab */
+		.panel > .pinned {
+			position: sticky;
+			top: -20px;
+			z-index: 1;
+			width: 100%;
+			margin: 0 0 10px;
+			background: #101a2c;
+		}
+
+		.panel h2 {
+			margin: 16px 0 8px;
+			font-size: 11px;
+			font-weight: 600;
+			text-transform: uppercase;
+			letter-spacing: 1px;
+			color: var(--muted);
+		}
+
+		.pinned + h2 {
+			margin-top: 0;
+		}
+
+		#OptionFilter {
+			margin-bottom: 2px;
+		}
+
+		.row {
+			display: flex;
+			flex-direction: column;
+			gap: 4px;
+			margin-bottom: 10px;
+		}
+
+		/* Both set display, which would otherwise win over the hidden attribute */
+		.row[hidden], .check[hidden], .row.filtered, .check.filtered, .panel h2.filtered {
+			display: none;
+		}
+
+		.row .row {
+			margin-bottom: 2px;
+		}
+
+		.row label {
+			display: flex;
+			justify-content: space-between;
+			align-items: baseline;
+			color: var(--muted);
+			font-size: 12px;
+		}
+
+		.row label span {
+			color: var(--text);
+			font-variant-numeric: tabular-nums;
+		}
+
+		input[type="range"] {
+			width: 100%;
+			accent-color: var(--accent);
+		}
+
+		.check {
+			display: flex;
+			align-items: center;
+			gap: 8px;
+			margin-bottom: 8px;
+			cursor: pointer;
+		}
+
+		.buttons {
+			display: flex;
+			flex-wrap: wrap;
+			gap: 6px;
+		}
+
+		button {
+			padding: 6px 12px;
+			border: 1px solid var(--line);
+			border-radius: 6px;
+			background: rgba(255, 255, 255, 0.05);
+			color: var(--text);
+			font: inherit;
+			font-size: 12px;
+			cursor: pointer;
+		}
+
+		button:hover {
+			border-color: var(--accent);
+			color: var(--accent);
+		}
+
+		button.active {
+			border-color: var(--accent);
+			color: var(--accent);
+		}
+
+		select, input[type="text"], input[type="search"] {
+			width: 100%;
+			padding: 5px;
+			border: 1px solid var(--line);
+			border-radius: 6px;
+			background: rgba(255, 255, 255, 0.05);
+			color: var(--text);
+			font: inherit;
+			font-size: 12px;
+		}
+
+		select:disabled {
+			opacity: 0.45;
+		}
+
+		input[type="color"] {
+			width: 100%;
+			height: 28px;
+			padding: 0;
+			border: 1px solid var(--line);
+			border-radius: 6px;
+			background: none;
+			cursor: pointer;
+		}
+
+		input.invalid {
+			border-color: var(--bad);
+		}
+
+		main {
+			max-width: 900px;
+			margin: 0 auto;
+			padding: 0 24px 40px;
+		}
+
+		footer {
+			max-width: 900px;
+			margin: 0 auto;
+			padding: 0 24px 120px;
+			color: var(--muted);
+			font-size: 12px;
+			text-align: center;
+		}
+
+		footer a {
+			color: var(--accent);
+		}
+
+		.card {
+			margin-bottom: 20px;
+			padding: 20px;
+			border: 1px solid var(--line);
+			border-radius: 10px;
+			background: rgba(10, 16, 32, 0.7);
+			backdrop-filter: blur(10px);
+		}
+
+		.card h3 {
+			margin: 0 0 8px;
+			font-size: 16px;
+		}
+
+		.card p {
+			margin: 0;
+			color: var(--muted);
+			line-height: 1.65;
+		}
+
+		.card p + p {
+			margin-top: 8px;
+		}
+
+		code {
+			padding: 1px 4px;
+			border-radius: 4px;
+			background: rgba(0, 0, 0, 0.35);
+			color: var(--accent);
+			font-size: 12px;
+		}
+
+		.card .buttons {
+			margin-top: 12px;
+		}
+
+		.table-wrap {
+			margin-top: 12px;
+			overflow-x: auto;
+		}
+
+		table {
+			width: 100%;
+			min-width: 640px;
+			border-collapse: collapse;
+			font-size: 13px;
+		}
+
+		th, td {
+			padding: 9px 16px 9px 0;
+			border-bottom: 1px solid var(--line);
+			text-align: left;
+			vertical-align: top;
+			line-height: 1.5;
+		}
+
+		tbody tr:last-child th, tbody tr:last-child td {
+			border-bottom: 0;
+		}
+
+		tbody tr:hover td {
+			background: rgba(255, 255, 255, 0.03);
+		}
+
+		th {
+			position: sticky;
+			top: 0;
+			background: #0b1322;
+			color: var(--muted);
+			font-size: 11px;
+			font-weight: 600;
+			text-transform: uppercase;
+			letter-spacing: 1px;
+			white-space: nowrap;
+		}
+
+		td:first-child {
+			width: 130px;
+			color: var(--text);
+		}
+
+		td.option {
+			width: 150px;
+		}
+
+		td.value {
+			width: 160px;
+		}
+
+		td.option, td.value {
+			font-family: ui-monospace, monospace;
+			font-size: 12px;
+			color: var(--accent);
+		}
+
+		td.value {
+			color: var(--muted);
+		}
+
+		tbody tr.group td {
+			padding-top: 22px;
+			color: var(--accent);
+			font-size: 13px;
+			font-weight: 600;
+		}
+
+		tbody tr.group:first-child td {
+			padding-top: 12px;
+		}
+
+		tbody tr.group:hover td {
+			background: none;
+		}
+
+		pre {
+			margin: 12px 0 0;
+			padding: 14px 16px;
+			overflow-x: auto;
+			border: 1px solid var(--line);
+			border-radius: 8px;
+			background: rgba(0, 0, 0, 0.35);
+			font-family: ui-monospace, monospace;
+			font-size: 12px;
+			line-height: 1.7;
+			tab-size: 4;
+		}
+
+		.card pre + p, .card .table-wrap + p {
+			margin-top: 16px;
+		}
+
+		pre code {
+			padding: 0;
+			background: none;
+			color: var(--text);
+		}
+
+		.row > label, .check {
+			cursor: help;
+		}
+
+		.check input {
+			cursor: pointer;
+		}
+
+		#Readout {
+			font-family: ui-monospace, monospace;
+			font-size: 11px;
+			line-height: 1.6;
+			color: var(--accent);
+			white-space: pre;
+		}
+
+		/* The panel is fixed, so the flow needs the gutter reserved or wide cards slide under it */
+		@media (min-width: 781px) {
+			body {
+				padding-right: 332px;
+			}
+		}
+
+		@media (max-width: 780px) {
+			.panel {
+				position: static;
+				width: auto;
+				max-height: none;
+				margin: 0 16px 24px;
+			}
+		}
+	</style>
+</head>
+<body>
+
+<header>
+	<h1>fireworks-fx</h1>
+	<p>Configurable canvas fireworks for the browser.</p>
+	<p>Rockets that fly a chosen path, shells that burst into patterns, streak and ember trails,
+		an auto show and pointer launching.</p>
+	<p>One file, no dependencies.</p>
+	<div class="links">
+		<a href="https://github.com/Alphaproject1998/fireworks-fx">GitHub</a>
+		<a href="https://www.npmjs.com/package/fireworks-fx">npm</a>
+		<a href="https://github.com/Alphaproject1998/fireworks-fx#readme">Option reference</a>
+	</div>
+</header>
+
+<div class="panel" data-fireworks-ignore>
+	<button class="pinned" data-action="reset">Reset</button>
+	<input type="search" id="OptionFilter" placeholder="Find an option" aria-label="Find an option">
+
+	<h2>Shells</h2>
+	<div class="buttons" id="ShellButtons"></div>
+
+	<h2>Playback</h2>
+	<div class="buttons">
+		<button data-action="start">Start</button>
+		<button data-action="stop">Stop</button>
+		<button data-action="pause">Pause</button>
+		<button data-action="resume">Resume</button>
+	</div>
+
+	<h2>Fire</h2>
+	<div class="buttons">
+		<button data-action="launch">Launch</button>
+		<button data-action="burst">Burst</button>
+		<button data-action="salvo">Salvo</button>
+		<button data-action="clearTrails">Clear trails</button>
+	</div>
+
+	<h2>Show</h2>
+	<label class="check"><input type="checkbox" id="ShowEnabled"> Auto show</label>
+	<div class="row">
+		<label for="RateMin">Rate min <span id="RateMinValue"></span></label>
+		<input type="range" id="RateMin" min="0.1" max="10" step="0.1">
+	</div>
+	<div class="row">
+		<label for="RateMax">Rate max <span id="RateMaxValue"></span></label>
+		<input type="range" id="RateMax" min="0.2" max="14" step="0.1">
+	</div>
+	<div class="row">
+		<label for="SalvoChance">Salvo chance <span id="SalvoChanceValue"></span></label>
+		<input type="range" id="SalvoChance" min="0" max="1" step="0.05">
+	</div>
+	<div class="row">
+		<label for="SalvoCountMin">Salvo size min <span id="SalvoCountMinValue"></span></label>
+		<input type="range" id="SalvoCountMin" min="1" max="20" step="1">
+	</div>
+	<div class="row">
+		<label for="SalvoCountMax">Salvo size max <span id="SalvoCountMaxValue"></span></label>
+		<input type="range" id="SalvoCountMax" min="1" max="20" step="1">
+	</div>
+	<div class="row">
+		<label for="SalvoStaggerMin">Salvo stagger min <span id="SalvoStaggerMinValue"></span></label>
+		<input type="range" id="SalvoStaggerMin" min="0" max="600" step="10">
+	</div>
+	<div class="row">
+		<label for="SalvoStaggerMax">Salvo stagger max <span id="SalvoStaggerMaxValue"></span></label>
+		<input type="range" id="SalvoStaggerMax" min="0" max="600" step="10">
+	</div>
+	<div class="row">
+		<label for="ShowFrom">Launch from</label>
+		<select id="ShowFrom"></select>
+	</div>
+	<div class="row" id="ShowFromPoint" hidden>
+		<label for="ShowFromX">From X <span id="ShowFromXValue"></span></label>
+		<input type="range" id="ShowFromX" min="0" max="1" step="0.01" value="0.5">
+		<label for="ShowFromY">From Y <span id="ShowFromYValue"></span></label>
+		<input type="range" id="ShowFromY" min="0" max="1" step="0.01" value="1">
+	</div>
+	<div class="row">
+		<label for="ShowTo">Burst at</label>
+		<select id="ShowTo"></select>
+	</div>
+	<div class="row" id="ShowToPoint" hidden>
+		<label for="ShowToX">Burst X <span id="ShowToXValue"></span></label>
+		<input type="range" id="ShowToX" min="0" max="1" step="0.01" value="0.5">
+		<label for="ShowToY">Burst Y <span id="ShowToYValue"></span></label>
+		<input type="range" id="ShowToY" min="0" max="1" step="0.01" value="0.3">
+	</div>
+	<div class="row" id="ShellWeights">
+		<label>Shell weights</label>
+	</div>
+
+	<h2>Flight</h2>
+	<div class="row">
+		<label for="FlightMode">Mode</label>
+		<select id="FlightMode">
+			<option value="guided">guided</option>
+			<option value="ballistic">ballistic</option>
+		</select>
+	</div>
+	<div class="row">
+		<label for="FlightSpeedMin">Speed min <span id="FlightSpeedMinValue"></span></label>
+		<input type="range" id="FlightSpeedMin" min="80" max="1600" step="10">
+	</div>
+	<div class="row">
+		<label for="FlightSpeedMax">Speed max <span id="FlightSpeedMaxValue"></span></label>
+		<input type="range" id="FlightSpeedMax" min="100" max="2000" step="10">
+	</div>
+	<div class="row">
+		<label for="CurveMin">Curve min <span id="CurveMinValue"></span></label>
+		<input type="range" id="CurveMin" min="0" max="0.8" step="0.01">
+	</div>
+	<div class="row">
+		<label for="CurveMax">Curve max <span id="CurveMaxValue"></span></label>
+		<input type="range" id="CurveMax" min="0" max="0.8" step="0.01">
+	</div>
+	<div class="row">
+		<label for="CurveSide">Curve side</label>
+		<select id="CurveSide">
+			<option value="outward">outward</option>
+			<option value="inward">inward</option>
+			<option value="left">left</option>
+			<option value="right">right</option>
+			<option value="random">random</option>
+		</select>
+	</div>
+	<div class="row">
+		<label for="Arc">Ballistic arc <span id="ArcValue"></span></label>
+		<input type="range" id="Arc" min="0" max="2" step="0.05">
+	</div>
+	<div class="row">
+		<label for="FlightGravity">Ballistic gravity <span id="FlightGravityValue"></span></label>
+		<input type="range" id="FlightGravity" min="0" max="1200" step="20">
+	</div>
+
+	<h2>Rocket</h2>
+	<div class="row" id="RocketColour">
+		<label for="RocketColourMode">Colour</label>
+	</div>
+	<div class="row">
+		<label for="RocketSize">Head size <span id="RocketSizeValue"></span></label>
+		<input type="range" id="RocketSize" min="1" max="10" step="0.2">
+	</div>
+	<div class="row">
+		<label for="RocketTrace">Trace <span id="RocketTraceValue"></span></label>
+		<input type="range" id="RocketTrace" min="0" max="8" step="0.2">
+	</div>
+	<div class="row">
+		<label for="RocketExhaust">Exhaust <span id="RocketExhaustValue"></span></label>
+		<input type="range" id="RocketExhaust" min="0" max="120" step="2">
+	</div>
+
+	<h2>Shell</h2>
+	<div class="row">
+		<label for="ShellName">Editing</label>
+		<select id="ShellName"></select>
+	</div>
+	<label class="check"><input type="checkbox" id="Pistil"> Inner shell (pistil)</label>
+	<div class="row">
+		<label for="ShellPart">Controls below edit</label>
+		<select id="ShellPart">
+			<option value="shell">the shell</option>
+			<option value="pistil">its pistil</option>
+		</select>
+	</div>
+	<div class="row">
+		<label for="ShellPattern">Pattern</label>
+		<select id="ShellPattern">
+			<option value="sphere">sphere</option>
+			<option value="ring">ring</option>
+		</select>
+	</div>
+	<div class="row" id="ShellColour">
+		<label for="ShellColourMode">Colour</label>
+	</div>
+	<div class="row">
+		<label for="ShellTrail">Trail</label>
+		<select id="ShellTrail">
+			<option value="streak">streak</option>
+			<option value="embers">embers</option>
+			<option value="dot">dot</option>
+		</select>
+	</div>
+	<div class="row">
+		<label for="CountMin">Sparks min <span id="CountMinValue"></span></label>
+		<input type="range" id="CountMin" min="5" max="500" step="5">
+	</div>
+	<div class="row">
+		<label for="CountMax">Sparks max <span id="CountMaxValue"></span></label>
+		<input type="range" id="CountMax" min="10" max="600" step="5">
+	</div>
+	<div class="row">
+		<label for="SpeedMin">Spark speed min <span id="SpeedMinValue"></span></label>
+		<input type="range" id="SpeedMin" min="20" max="900" step="10">
+	</div>
+	<div class="row">
+		<label for="SpeedMax">Spark speed max <span id="SpeedMaxValue"></span></label>
+		<input type="range" id="SpeedMax" min="40" max="1200" step="10">
+	</div>
+	<div class="row">
+		<label for="LifeMin">Life min <span id="LifeMinValue"></span></label>
+		<input type="range" id="LifeMin" min="0.2" max="5" step="0.1">
+	</div>
+	<div class="row">
+		<label for="LifeMax">Life max <span id="LifeMaxValue"></span></label>
+		<input type="range" id="LifeMax" min="0.3" max="7" step="0.1">
+	</div>
+	<div class="row">
+		<label for="SizeMin">Spark size min <span id="SizeMinValue"></span></label>
+		<input type="range" id="SizeMin" min="0.5" max="10" step="0.1">
+	</div>
+	<div class="row">
+		<label for="SizeMax">Spark size max <span id="SizeMaxValue"></span></label>
+		<input type="range" id="SizeMax" min="1" max="14" step="0.1">
+	</div>
+	<div class="row">
+		<label for="AlphaMin">Brightness min <span id="AlphaMinValue"></span></label>
+		<input type="range" id="AlphaMin" min="0.05" max="1" step="0.05">
+	</div>
+	<div class="row">
+		<label for="AlphaMax">Brightness max <span id="AlphaMaxValue"></span></label>
+		<input type="range" id="AlphaMax" min="0.05" max="1" step="0.05">
+	</div>
+	<div class="row">
+		<label for="Drag">Drag <span id="DragValue"></span></label>
+		<input type="range" id="Drag" min="0" max="8" step="0.1">
+	</div>
+	<div class="row">
+		<label for="Gravity">Gravity <span id="GravityValue"></span></label>
+		<input type="range" id="Gravity" min="0" max="700" step="10">
+	</div>
+	<div class="row">
+		<label for="Trace">Streak length <span id="TraceValue"></span></label>
+		<input type="range" id="Trace" min="0" max="6" step="0.1">
+	</div>
+	<div class="row">
+		<label for="Flicker">Twinkling sparks <span id="FlickerValue"></span></label>
+		<input type="range" id="Flicker" min="0" max="1" step="0.01">
+	</div>
+	<div class="row">
+		<label for="EmberRate">Ember rate <span id="EmberRateValue"></span></label>
+		<input type="range" id="EmberRate" min="0" max="80" step="2">
+	</div>
+	<div class="row">
+		<label for="EmberLifeMin">Ember life min <span id="EmberLifeMinValue"></span></label>
+		<input type="range" id="EmberLifeMin" min="0.05" max="2" step="0.05">
+	</div>
+	<div class="row">
+		<label for="EmberLifeMax">Ember life max <span id="EmberLifeMaxValue"></span></label>
+		<input type="range" id="EmberLifeMax" min="0.1" max="3" step="0.05">
+	</div>
+	<div class="row">
+		<label for="TiltMin">Ring tilt min <span id="TiltMinValue"></span></label>
+		<input type="range" id="TiltMin" min="0" max="89" step="1">
+	</div>
+	<div class="row">
+		<label for="TiltMax">Ring tilt max <span id="TiltMaxValue"></span></label>
+		<input type="range" id="TiltMax" min="0" max="89" step="1">
+	</div>
+	<div class="row">
+		<label for="Flash">Burst flash <span id="FlashValue"></span></label>
+		<input type="range" id="Flash" min="0" max="4" step="0.1">
+	</div>
+
+	<h2>Trails</h2>
+	<div class="row">
+		<label for="TrailFade">Fade <span id="TrailFadeValue"></span></label>
+		<input type="range" id="TrailFade" min="0" max="0.8" step="0.01">
+	</div>
+	<div class="row">
+		<label for="TrailSweep">Sweep every <span id="TrailSweepValue"></span></label>
+		<input type="range" id="TrailSweep" min="0" max="20" step="0.5">
+	</div>
+	<div class="row">
+		<label for="TrailSweepTime">Sweep fade <span id="TrailSweepTimeValue"></span></label>
+		<input type="range" id="TrailSweepTime" min="0.2" max="6" step="0.1">
+	</div>
+
+	<h2>Stage</h2>
+	<div class="row">
+		<label for="Layer">Layer</label>
+		<select id="Layer">
+			<option value="front">front</option>
+			<option value="behind">behind</option>
+		</select>
+	</div>
+	<div class="row">
+		<label for="ZIndex">z-index in front</label>
+		<input type="text" id="ZIndex" inputmode="numeric">
+	</div>
+	<div class="row">
+		<label for="BehindZIndex">z-index behind</label>
+		<input type="text" id="BehindZIndex" inputmode="numeric">
+	</div>
+	<div class="row">
+		<label for="ClassName">Canvas class</label>
+		<input type="text" id="ClassName" placeholder="none">
+	</div>
+	<div class="row">
+		<label for="FadeIn">Fade in <span id="FadeInValue"></span></label>
+		<input type="range" id="FadeIn" min="0" max="3000" step="50">
+	</div>
+	<div class="row">
+		<label for="FadeOut">Fade out <span id="FadeOutValue"></span></label>
+		<input type="range" id="FadeOut" min="0" max="3000" step="50">
+	</div>
+	<div class="row">
+		<label for="MaxParticles">Max particles <span id="MaxParticlesValue"></span></label>
+		<input type="range" id="MaxParticles" min="200" max="12000" step="200">
+	</div>
+	<div class="row">
+		<label for="MaxDpr">Max pixel ratio <span id="MaxDprValue"></span></label>
+		<input type="range" id="MaxDpr" min="1" max="3" step="0.25">
+	</div>
+	<div class="row">
+		<label for="EdgeInset">Edge inset <span id="EdgeInsetValue"></span></label>
+		<input type="range" id="EdgeInset" min="0" max="300" step="10">
+	</div>
+	<div class="row">
+		<label for="EdgeOutset">Edge outset <span id="EdgeOutsetValue"></span></label>
+		<input type="range" id="EdgeOutset" min="0" max="300" step="10">
+	</div>
+	<div class="row">
+		<label for="SkyLeft">Sky left <span id="SkyLeftValue"></span></label>
+		<input type="range" id="SkyLeft" min="0" max="0.95" step="0.01">
+	</div>
+	<div class="row">
+		<label for="SkyRight">Sky right <span id="SkyRightValue"></span></label>
+		<input type="range" id="SkyRight" min="0.05" max="1" step="0.01">
+	</div>
+	<div class="row">
+		<label for="SkyTop">Sky top <span id="SkyTopValue"></span></label>
+		<input type="range" id="SkyTop" min="0" max="0.95" step="0.01">
+	</div>
+	<div class="row">
+		<label for="SkyBottom">Sky bottom <span id="SkyBottomValue"></span></label>
+		<input type="range" id="SkyBottom" min="0.05" max="1" step="0.01">
+	</div>
+
+	<h2>Pointer</h2>
+	<div class="row">
+		<label for="PointerClick">Click</label>
+		<select id="PointerClick"></select>
+	</div>
+	<label class="check"><input type="checkbox" id="PointerAim"> Show aims at the pointer</label>
+	<div class="row">
+		<label for="PointerIgnore">Ignore clicks inside</label>
+		<input type="text" id="PointerIgnore" placeholder="a CSS selector, or empty for none">
+	</div>
+
+	<h2>Performance</h2>
+	<div class="row">
+		<label for="TargetFps">Target fps <span id="TargetFpsValue"></span></label>
+		<input type="range" id="TargetFps" min="24" max="120" step="1">
+	</div>
+	<div class="row">
+		<label for="ReducedMotion">Reduced motion</label>
+		<select id="ReducedMotion">
+			<option value="reduce">reduce</option>
+			<option value="block">block</option>
+			<option value="ignore">ignore</option>
+		</select>
+	</div>
+	<label class="check"><input type="checkbox" id="AutoDegrade"> Auto degrade</label>
+	<label class="check"><input type="checkbox" id="PauseWhenHidden"> Pause when tab hidden</label>
+	<label class="check"><input type="checkbox" id="PauseOnBlur"> Pause on window blur</label>
+	<label class="check"><input type="checkbox" id="Debug"> Debug overlay</label>
+
+	<h2>State</h2>
+	<div id="Readout"></div>
+</div>
+
+<main>
+	<div class="card">
+		<h3>Getting started</h3>
+		<p>Drop the file in and call <code>Fireworks.start()</code>.</p>
+		<p>That is the whole setup, everything else is optional.</p>
+<pre><code>&lt;script src="fireworks.js"&gt;&lt;/script&gt;
+&lt;script&gt;Fireworks.start();&lt;/script&gt;</code></pre>
+		<p>Or install it from npm, where it is also served over unpkg:</p>
+<pre><code>npm install fireworks-fx
+&lt;script src="https://unpkg.com/fireworks-fx"&gt;&lt;/script&gt;</code></pre>
+		<p><code>start()</code> is optional. A <code>launch()</code> or <code>burst()</code> on a page
+			that never called it builds the canvas, runs, and lets the loop sleep once the last spark
+			dies.</p>
+	</div>
+
+	<div class="card">
+		<h3>Live config</h3>
+		<p>Every option the library takes has a control in the panel, and every control writes the
+			real option.</p>
+		<p>Sweep them until it looks right, then take the code below and paste it into your own page.</p>
+		<p>Only what differs from the defaults is listed, so a clean panel gives you a bare call.
+			A shell you have edited comes out as a <code>registerShell()</code> call above it, down to
+			the fields that differ from the base shell.</p>
+<pre><code id="Snippet"></code></pre>
+		<div class="buttons">
+			<button data-action="copy" id="CopyButton">Copy to clipboard</button>
+		</div>
+	</div>
+
+	<div class="card">
+		<h3>Shells and events</h3>
+		<p>A shell is data, so the buttons at the top of the panel are nothing more than named option
+			sets. Move any shell control and the panel registers what you have built as
+			<code>custom</code>.</p>
+		<p>Read one back with <code>shell(name)</code>, write one with <code>registerShell()</code>, and
+			pass either a name or an object of overrides to any call that takes a shell.</p>
+<pre><code>Fireworks.burst('sky', 'willow');
+Fireworks.burst({x: 0.5, y: 0.3}, {shell: 'peony', colour: 'neon', count: 240});
+Fireworks.registerShell('gold-willow', {...Fireworks.shell('willow'), colour: 'gold'});
+
+Fireworks.on('launch', ({x, y}) => console.log('up', x, y));
+Fireworks.on('burst', ({count}) => console.log('bang', count));
+Fireworks.on('idle', () => console.log('loop asleep'));</code></pre>
+	</div>
+
+	<div class="card">
+		<h3>Colour</h3>
+		<p>Anywhere a colour goes, the library takes a palette name, one CSS colour, a list of them or
+			a <code>[from, to]</code> hue range. The colour controls in the panel switch between all
+			four.</p>
+		<p>Each distinct colour is one sprite, drawn once and kept, so a shell in a thousand sparks
+			costs no more than its palette.</p>
+<pre><code>Fireworks.burst('sky', {colour: 'neon'});
+Fireworks.burst('sky', {colour: '#7df9ff'});
+Fireworks.burst('sky', {colour: ['#ff2d95', 'gold', 'hsl(190 100% 60%)']});
+Fireworks.burst('sky', {colour: [180, 260]});</code></pre>
+	</div>
+
+	<div class="card">
+		<h3>Two flight models</h3>
+		<p><strong>Guided</strong> walks a curve from the origin to the target, so the rocket always
+			arrives. <code>curve</code> is the whole knob: 0 is a straight line and 0.5 a strong arc,
+			with <code>curveSide</code> choosing which way it leans.</p>
+		<p><strong>Ballistic</strong> solves for the velocity that lands on the target at exactly the
+			flight time under gravity alone, so it is free physics that still arrives.
+			<code>arc</code> takes it from a straight powered line to a full lob.</p>
+		<p>Neither can zigzag: guided curvature never changes sign, and ballistic has nothing acting on
+			it but gravity.</p>
+	</div>
+
+	<div class="card">
+		<h3>Trails and the afterimage</h3>
+		<p><code>trailFade</code> smears the canvas rather than clearing it, which is where the trails
+			come from.</p>
+		<p>A fade like that can never quite finish. Once a pixel's alpha rounds to the same byte every
+			frame it stops decaying, and the last of a burst hangs there for good.</p>
+		<p><code>trailSweep</code> is the sweep that takes it off, ramping the fade up to a clear over
+			<code>trailSweepTime</code> and fading through noise so pixels cross the threshold at their
+			own time rather than the whole field stepping down together.</p>
+		<p>Set <code>trailSweep</code> to 0 and the afterimage stays for good, which is a look in its
+			own right.</p>
+	</div>
+
+	<div class="card">
+		<h3>Pause when hidden</h3>
+		<p>Switch to another tab and come back.</p>
+		<p>The animation loop is cancelled outright while the document is hidden, so a backgrounded tab
+			costs nothing, and a salvo waiting on the clock is still waiting when you return rather
+			than landing all at once.</p>
+		<p><code>pauseOnBlur</code> does the same for the window losing focus.</p>
+	</div>
+
+	<div class="card">
+		<h3>Auto degrade</h3>
+		<p>Push the shell counts past what the machine can hold at the target framerate and the governor
+			spawns fewer sparks until it recovers, then creeps them back.</p>
+		<p>It never kills what is already up: a burst that loses half its sparks mid-flight looks
+			broken, the next one being smaller looks fine.</p>
+		<p>The debug overlay shows the current scale.</p>
+	</div>
+
+	<div class="card">
+		<h3>Option reference</h3>
+		<p>Every control in the panel, the option it writes, and the value it starts on.</p>
+		<p>The same text sits on each control as a tooltip.</p>
+		<p>The README carries the same list alongside the API and the per-call arguments.</p>
+		<div class="table-wrap">
+			<table>
+				<thead>
+				<tr>
+					<th>Control</th>
+					<th>Option</th>
+					<th>Default</th>
+					<th>What it does</th>
+				</tr>
+				</thead>
+				<tbody id="OptionTable"></tbody>
+			</table>
+		</div>
+	</div>
+</main>
+
+<footer>
+	fireworks-fx is MIT licensed. Built by <a href="https://github.com/Alphaproject1998">Alphaproject / Jack Briggs</a>.
+</footer>
+
+<script src="fireworks.js"></script>
+<script>
+	const perSecond = v => `${v}/s`;
+	const pixels = v => `${v}px`;
+	const pixelSpeed = v => `${v}px/s`;
+	const seconds = v => `${v}s`;
+	const percent = v => `${Math.round(v * 100)}%`;
+	const degrees = v => `${v}°`;
+	const fixed = digits => v => v.toFixed(digits);
+
+	// `end` marks one half of a [min, max] option, and `gap` is how far it keeps the other half away
+	const sliders = {
+		RateMin: {path: 'show.rate', end: 0, gap: 0.1, format: perSecond},
+		RateMax: {path: 'show.rate', end: 1, gap: 0.1, format: perSecond},
+		SalvoChance: {path: 'show.salvo.chance', format: percent},
+		SalvoCountMin: {path: 'show.salvo.count', end: 0, gap: 0, format: v => v},
+		SalvoCountMax: {path: 'show.salvo.count', end: 1, gap: 0, format: v => v},
+		SalvoStaggerMin: {path: 'show.salvo.stagger', end: 0, gap: 0, format: v => `${v}ms`},
+		SalvoStaggerMax: {path: 'show.salvo.stagger', end: 1, gap: 0, format: v => `${v}ms`},
+
+		FlightSpeedMin: {path: 'flight.speed', end: 0, gap: 10, format: pixelSpeed},
+		FlightSpeedMax: {path: 'flight.speed', end: 1, gap: 10, format: pixelSpeed},
+		CurveMin: {path: 'flight.curve', end: 0, gap: 0, format: fixed(2)},
+		CurveMax: {path: 'flight.curve', end: 1, gap: 0, format: fixed(2)},
+		Arc: {path: 'flight.arc', format: fixed(2)},
+		FlightGravity: {path: 'flight.gravity', format: v => v},
+
+		RocketSize: {path: 'rocket.size', format: pixels},
+		RocketTrace: {path: 'rocket.trace', format: fixed(1)},
+		RocketExhaust: {path: 'rocket.exhaust', format: v => (v ? perSecond(v) : 'off')},
+
+		TrailFade: {path: 'trailFade', format: fixed(2)},
+		TrailSweep: {path: 'trailSweep', format: v => (v ? seconds(v) : 'never')},
+		TrailSweepTime: {path: 'trailSweepTime', format: seconds},
+
+		FadeIn: {path: 'fadeIn', format: v => (v ? `${v}ms` : 'off')},
+		FadeOut: {path: 'fadeOut', format: v => (v ? `${v}ms` : 'off')},
+		MaxParticles: {path: 'maxParticles', format: v => v},
+		MaxDpr: {path: 'maxDpr', format: fixed(2)},
+		EdgeInset: {path: 'edgeInset', format: pixels},
+		EdgeOutset: {path: 'edgeOutset', format: pixels},
+		SkyLeft: {path: 'skyZone.x', end: 0, gap: 0.05, format: percent},
+		SkyRight: {path: 'skyZone.x', end: 1, gap: 0.05, format: percent},
+		SkyTop: {path: 'skyZone.y', end: 0, gap: 0.05, format: percent},
+		SkyBottom: {path: 'skyZone.y', end: 1, gap: 0.05, format: percent},
+
+		TargetFps: {path: 'targetFps', format: v => v},
+	};
+
+	const toggles = {
+		ShowEnabled: 'show.enabled',
+		PointerAim: 'pointer.aim',
+		AutoDegrade: 'autoDegrade',
+		PauseWhenHidden: 'pauseWhenHidden',
+		PauseOnBlur: 'pauseOnBlur',
+		Debug: 'debug',
+	};
+
+	const selects = {
+		FlightMode: 'flight.mode',
+		CurveSide: 'flight.curveSide',
+		Layer: 'layer',
+		PointerClick: 'pointer.click',
+		ReducedMotion: 'respectReducedMotion',
+	};
+
+	const fields = {
+		ZIndex: {path: 'zIndex', parse: wholeNumber},
+		BehindZIndex: {path: 'behindZIndex', parse: wholeNumber},
+		ClassName: {path: 'className', parse: text => text.trim()},
+		PointerIgnore: {path: 'pointer.ignore', parse: selector},
+	};
+
+	const positions = {
+		ShowFrom: 'show.from',
+		ShowTo: 'show.to',
+	};
+
+	const keywords = [
+		'bottom', 'top', 'left', 'right',
+		'bottom-left', 'bottom-right', 'top-left', 'top-right',
+		'edges', 'random', 'sky', 'pointer',
+	];
+
+	// Shell fields go through the editor rather than straight into the library,
+	// since a shell is a named definition and not part of the option tree
+	const shellSliders = {
+		CountMin: {field: 'count', end: 0, gap: 5, format: v => v},
+		CountMax: {field: 'count', end: 1, gap: 5, format: v => v},
+		SpeedMin: {field: 'speed', end: 0, gap: 10, format: pixelSpeed},
+		SpeedMax: {field: 'speed', end: 1, gap: 10, format: pixelSpeed},
+		LifeMin: {field: 'life', end: 0, gap: 0.1, format: v => seconds(v.toFixed(1))},
+		LifeMax: {field: 'life', end: 1, gap: 0.1, format: v => seconds(v.toFixed(1))},
+		SizeMin: {field: 'size', end: 0, gap: 0, format: pixels},
+		SizeMax: {field: 'size', end: 1, gap: 0, format: pixels},
+		AlphaMin: {field: 'alpha', end: 0, gap: 0, format: fixed(2)},
+		AlphaMax: {field: 'alpha', end: 1, gap: 0, format: fixed(2)},
+		Drag: {field: 'drag', format: fixed(1)},
+		Gravity: {field: 'gravity', format: v => v},
+		Trace: {field: 'trace', format: fixed(1)},
+		Flicker: {field: 'flicker', format: percent},
+		EmberRate: {field: 'emberRate', format: v => (v ? perSecond(v) : 'off')},
+		EmberLifeMin: {field: 'emberLife', end: 0, gap: 0, format: v => seconds(v.toFixed(2))},
+		EmberLifeMax: {field: 'emberLife', end: 1, gap: 0, format: v => seconds(v.toFixed(2))},
+		TiltMin: {field: 'tilt', end: 0, gap: 0, format: degrees},
+		TiltMax: {field: 'tilt', end: 1, gap: 0, format: degrees},
+		Flash: {field: 'flash', format: fixed(1)},
+	};
+
+	const shellSelects = {
+		ShellPattern: 'pattern',
+		ShellTrail: 'trail',
+	};
+
+	const help = {
+		ShowEnabled: ['show.enabled', 'The auto show: rockets launching on their own schedule. start() runs it, show() and stopShow() drive it by hand.'],
+		RateMin: ['show.rate', 'Slowest the show fires, in rockets per second. Each gap is rolled between min and max.'],
+		RateMax: ['show.rate', 'Fastest the show fires, in rockets per second.'],
+		SalvoChance: ['show.salvo.chance', 'How often a launch turns into a run of rockets rather than one.'],
+		SalvoCountMin: ['show.salvo.count', 'Fewest rockets in a salvo.'],
+		SalvoCountMax: ['show.salvo.count', 'Most rockets in a salvo.'],
+		SalvoStaggerMin: ['show.salvo.stagger', 'Shortest gap between rockets in a salvo. The timers run on the loop clock, so a hidden tab pauses them.'],
+		SalvoStaggerMax: ['show.salvo.stagger', 'Longest gap between rockets in a salvo.'],
+		ShowFrom: ['show.from', 'Where show rockets launch from: an edge, a corner, a keyword or a fixed point. Edge origins start outside the stage, so a rocket flies in rather than appearing on the edge.'],
+		ShowTo: ['show.to', 'Where show rockets burst. sky is a random point in the sky zone, and a fixed point takes fractions of the stage or pixels.'],
+		ShellWeights: ['show.shells', 'How often the show picks each shell, relative to the others. 0 leaves a shell out.'],
+
+		FlightMode: ['flight.mode', 'guided walks a curve to the target and always arrives. ballistic solves for the velocity that lands on it under gravity alone.'],
+		FlightSpeedMin: ['flight.speed', 'Slowest rocket speed in px/sec. Flight time comes from this and the distance, so long and short shots look consistent.'],
+		FlightSpeedMax: ['flight.speed', 'Fastest rocket speed in px/sec.'],
+		CurveMin: ['flight.curve', 'Least bend in a guided flight. 0 is a straight line.'],
+		CurveMax: ['flight.curve', 'Most bend in a guided flight. 0.5 is a strong arc. Curvature never changes sign, so a rocket cannot zigzag.'],
+		CurveSide: ['flight.curveSide', 'Which way a guided flight leans. outward bends away from the middle of the stage, which is what a real edge launch does.'],
+		Arc: ['flight.arc', 'Ballistic only. 0 is a straight powered line, 1 a full lob.'],
+		FlightGravity: ['flight.gravity', 'Ballistic only. The gravity the launch solve works against.'],
+
+		RocketColour: ['rocket.colour', 'Colour of the rocket head: a palette, a CSS colour, a list or a hue range, or null to take the shell it is carrying.'],
+		RocketSize: ['rocket.size', 'Head size in px.'],
+		RocketTrace: ['rocket.trace', 'How far the head streaks behind itself. The streak is the sprite stretched along the heading, so it costs the same as a dot.'],
+		RocketExhaust: ['rocket.exhaust', 'Sparks per second dropped on the way up. 0 for a clean head.'],
+
+		ShellName: ['shell', 'Which shell the buttons, the pointer and the show fire. Moving any control below registers what you have built as custom.'],
+		Pistil: ['pistil', 'A second, smaller shell fired inside the first. Takes every field a shell takes.'],
+		ShellPart: ['pistil', 'Points the shell controls at the pistil instead, since it is a whole shell of its own.'],
+		ShellPattern: ['pattern', 'sphere samples velocities on a sphere and flattens them, which is what gives a shell its dense middle. ring draws a tilted circle.'],
+		ShellColour: ['colour', 'A palette name, a CSS colour, a list of them or a [from, to] hue range. Each spark picks one at random.'],
+		ShellTrail: ['trail', 'streak stretches each spark along its heading, embers drop glittering children behind it, dot is neither.'],
+		CountMin: ['count', 'Fewest sparks in a burst.'],
+		CountMax: ['count', 'Most sparks in a burst. The governor scales this down when frames get expensive.'],
+		SpeedMin: ['speed', 'Slowest spark, in px/sec, at the moment the shell breaks.'],
+		SpeedMax: ['speed', 'Fastest spark, in px/sec.'],
+		LifeMin: ['life', 'Shortest spark life in seconds.'],
+		LifeMax: ['life', 'Longest spark life in seconds.'],
+		SizeMin: ['size', 'Smallest spark in px, before depth scales it.'],
+		SizeMax: ['size', 'Largest spark in px.'],
+		AlphaMin: ['alpha', 'Dimmest a spark starts out.'],
+		AlphaMax: ['alpha', 'Brightest a spark starts out. The canvas draws additively, so this stacks where a burst is dense.'],
+		Drag: ['drag', 'Air resistance. Higher pulls sparks up short, which is what makes a burst open fast and then hang.'],
+		Gravity: ['gravity', 'Downward acceleration on the sparks in px/sec².'],
+		Trace: ['trace', 'Streak length multiplier, on top of the spark speed.'],
+		Flicker: ['flicker', 'The share of sparks that twinkle. They twinkle harder as they burn down.'],
+		EmberRate: ['emberRate', 'Embers per second per spark, with the embers trail. This is what makes a chrysanthemum or a willow glitter.'],
+		EmberLifeMin: ['emberLife', 'Shortest an ember lives.'],
+		EmberLifeMax: ['emberLife', 'Longest an ember lives.'],
+		TiltMin: ['tilt', 'Ring only. Least 3D tilt in degrees, where 0 is a ring seen face on.'],
+		TiltMax: ['tilt', 'Ring only. Most 3D tilt in degrees, which is what turns the circle into an ellipse.'],
+		Flash: ['flash', 'The bright pop at the moment of the burst. 0 for none.'],
+
+		TrailFade: ['trailFade', 'How much of the canvas fades each sixtieth of a second instead of clearing, scaled to the frame time so the trails keep their length at any refresh rate. This is where the trails come from. 0 clears outright.'],
+		TrailSweep: ['trailSweep', 'Seconds between the sweep that takes off the afterimage the fade leaves behind. 0 keeps it for good.'],
+		TrailSweepTime: ['trailSweepTime', 'How long a sweep takes. It ramps the fade up to a clear through noise, so the residue dissolves rather than stepping down.'],
+
+		Layer: ['layer', 'front puts the canvas over the page, behind drops it to a negative z-index so content sits on top.'],
+		ZIndex: ['zIndex', 'The z-index the canvas takes on the front layer. This panel sits at 9500.'],
+		BehindZIndex: ['behindZIndex', 'The z-index the canvas takes on the behind layer.'],
+		ClassName: ['className', 'Extra class names on the canvas, for styling it from your own stylesheet.'],
+		FadeIn: ['fadeIn', 'How long the canvas takes to fade in when the stage is built, in ms. It starts empty, so this only dims the first rockets.'],
+		FadeOut: ['fadeOut', 'How long stop() fades the canvas out, in ms. Whatever is in the air keeps flying while it fades, and stop({fade: false}) skips it.'],
+		MaxParticles: ['maxParticles', 'Pool size, allocated in one go. Spawns past it are dropped, not queued.'],
+		MaxDpr: ['maxDpr', 'Caps the device pixel ratio the canvas renders at. The cheapest knob on a retina screen.'],
+		EdgeInset: ['edgeInset', 'Keeps edge launches this far from the corners.'],
+		EdgeOutset: ['edgeOutset', 'How far outside the stage an edge launch starts, so rockets fly in rather than appear on the edge.'],
+		SkyLeft: ['skyZone.x', 'Left edge of the sky zone, as a share of the width.'],
+		SkyRight: ['skyZone.x', 'Right edge of the sky zone.'],
+		SkyTop: ['skyZone.y', 'Top of the sky zone, as a share of the height.'],
+		SkyBottom: ['skyZone.y', 'Bottom of the sky zone. Bursts aimed at sky land between this and the top.'],
+
+		PointerClick: ['pointer.click', 'What a click does: launch, burst, a shell name to launch that shell, or false. Only while start() has it running. Listeners sit on the window and the canvas is pointer-events: none, so the page keeps its clicks.'],
+		PointerAim: ['pointer.aim', 'Show rockets target the pointer instead of the sky.'],
+		PointerIgnore: ['pointer.ignore', 'Clicks inside anything matching this selector are left to the page. Drop [data-fireworks-ignore] and this panel starts launching rockets.'],
+		TargetFps: ['targetFps', 'What the governor aims to hold, or 90% of what the display manages if that is lower, so a 30fps cap from battery saving is not read as load.'],
+		ReducedMotion: ['respectReducedMotion', 'reduce drops the auto show and thins explicit calls, block stops everything, ignore runs regardless. In code, true and false read as block and ignore, as they do in snow-fx and critter-fx.'],
+		AutoDegrade: ['autoDegrade', 'Spawn fewer sparks while fps sits under target, and creep back once it recovers.'],
+		PauseWhenHidden: ['pauseWhenHidden', 'Cancels the loop outright while the tab is hidden.'],
+		PauseOnBlur: ['pauseOnBlur', 'Same, but for the window losing focus.'],
+		Debug: ['debug', 'Overlay with fps, live particle count, the degrade scale and the atlas size.'],
+	};
+
+	const builtIn = Fireworks.shells;
+	// An empty definition reads back as the base every shell is merged over
+	Fireworks.registerShell('custom', {});
+	const shellBase = Fireworks.shell('custom');
+	const pistilDefault = {count: [26, 38], speed: [90, 170], life: [0.9, 1.5], colour: 'white', trail: 'dot', flicker: 0.5, flash: 0};
+
+	const factoryDefaults = structuredClone(Fireworks.get());
+	const factoryShells = factoryDefaults.show.shells;
+	// The panel keeps custom in the weight table at 0, which is not a change worth printing
+	const snippetBase = structuredClone(factoryDefaults);
+	snippetBase.show.shells.custom = 0;
+
+	// The page runs behind the cards so the text stays readable, and the overlay is on so the fps and the pool are visible.
+	// The reference and the snippet still measure against the real defaults, so the snippet owns up to the layer.
+	const demoStart = {layer: 'behind', debug: true};
+
+	const weights = {};
+	let editor = readShell('peony');
+	let editing = 'peony';
+	let part = 'shell';
+
+	function wholeNumber(text) {
+		return /^-?\d+$/.test(text.trim()) ? Number(text) : undefined;
+	}
+
+	// The library drops a selector it cannot parse with a console warning, so the field checks first and marks itself instead
+	function selector(text) {
+		try {
+			document.querySelector(text || '*');
+		} catch {
+			return undefined;
+		}
+		return text;
+	}
+
+	function read(path, root = Fireworks.get()) {
+		return path.split('.').reduce((node, key) => node?.[key], root);
+	}
+
+	function write(path, value) {
+		Fireworks.set(path.split('.').reduceRight((inner, key) => ({[key]: inner}), value));
+		syncSnippet();
+	}
+
+	function tidy(value) {
+		return Number(value.toFixed(4));
+	}
+
+	function asPair(value) {
+		return Array.isArray(value) ? value : [value, value];
+	}
+
+	function nudge(pair, end, value, gap) {
+		const next = pair.slice();
+		next[end] = value;
+		if (end === 0) next[1] = tidy(Math.max(value + gap, next[1]));
+		else next[0] = tidy(Math.min(value - gap, next[0]));
+		return next;
+	}
+
+	function isPlain(value) {
+		return !!value && typeof value === 'object' && !Array.isArray(value);
+	}
+
+	// The reference table passes Infinity for width, since its column wraps the line itself
+	function literal(value, indent = '', width = 60) {
+		if (value === null) return 'null';
+		if (typeof value === 'string') return `'${value.replace(/[\\']/g, '\\$&')}'`;
+		if (Array.isArray(value)) return `[${value.map(item => literal(item, '', width)).join(', ')}]`;
+		if (typeof value !== 'object') return String(value);
+
+		const entries = Object.entries(value).map(([key, inner]) => [/^[a-z_$][\w$]*$/i.test(key) ? key : literal(key), inner]);
+		const inline = `{${entries.map(([key, inner]) => `${key}: ${literal(inner, '', width)}`).join(', ')}}`;
+		if (inline.length <= width) return inline;
+
+		const deeper = `${indent}\t`;
+		return `{\n${entries.map(([key, inner]) => `${deeper}${key}: ${literal(inner, deeper)},`).join('\n')}\n${indent}}`;
+	}
+
+	function changedFrom(base, current) {
+		const changed = {};
+		for (const key in current) {
+			const value = current[key];
+			if (isPlain(value) && isPlain(base[key])) {
+				const inner = changedFrom(base[key], value);
+				if (Object.keys(inner).length) changed[key] = inner;
+			} else if (JSON.stringify(value) !== JSON.stringify(base[key])) {
+				changed[key] = value;
+			}
+		}
+		return changed;
+	}
+
+	// A definition is merged over the base when it compiles, so the fields that match the base can be left out
+	function shellChanges(def) {
+		const changed = {};
+		for (const field in def) {
+			if (field === 'pistil') continue;
+			if (JSON.stringify(def[field]) !== JSON.stringify(shellBase[field])) changed[field] = def[field];
+		}
+		if (def.pistil) changed.pistil = shellChanges(def.pistil);
+		return changed;
+	}
+
+	function usesCustom(opts) {
+		return opts.shell === 'custom' || opts.show.shells.custom > 0 || opts.pointer.click === 'custom';
+	}
+
+	function syncSnippet() {
+		const opts = Fireworks.get();
+		const changed = changedFrom(snippetBase, opts);
+		delete changed.debug;
+
+		const call = Object.keys(changed).length ? `Fireworks.start(${literal(changed)});` : 'Fireworks.start();';
+		const shell = usesCustom(opts) ? `Fireworks.registerShell('custom', ${literal(shellChanges(Fireworks.shell('custom')))});\n\n` : '';
+		document.getElementById('Snippet').textContent = shell + call;
+	}
+
+	function optionValue(path) {
+		const value = read(path, factoryDefaults);
+		return literal(value === undefined ? shellBase[path] : value, '', Infinity);
+	}
+
+	function buildReference() {
+		const body = document.getElementById('OptionTable');
+		const headings = [...document.querySelectorAll('.panel h2')];
+		let group = null;
+		for (const id in help) {
+			const [option, text] = help[id];
+			const holder = document.getElementById(id).closest('.row, .check');
+			const name = holder.querySelector(':scope > label') ?? holder;
+			holder.title = text;
+
+			// The table follows the panel's order, so each control belongs to the last heading above it
+			const heading = headings.findLast(h2 => h2.compareDocumentPosition(holder) & Node.DOCUMENT_POSITION_FOLLOWING);
+			if (heading && heading !== group) {
+				group = heading;
+				const row = document.createElement('tr');
+				row.className = 'group';
+				const cell = document.createElement('td');
+				cell.colSpan = 4;
+				cell.textContent = heading.textContent;
+				row.appendChild(cell);
+				body.appendChild(row);
+			}
+
+			const value = optionValue(option);
+			const row = document.createElement('tr');
+			[name.textContent.trim(), option, value, text].forEach((content, index) => {
+				const cell = document.createElement('td');
+				if (index === 1) cell.className = 'option';
+				if (index === 2) cell.className = 'value';
+				cell.textContent = content;
+				row.appendChild(cell);
+			});
+			body.appendChild(row);
+		}
+	}
+
+	function addOption(select, value, label = value) {
+		const option = document.createElement('option');
+		option.value = value;
+		option.textContent = label;
+		select.appendChild(option);
+	}
+
+	function sliderRow(id, text, min, max, step) {
+		const row = document.createElement('div');
+		row.className = 'row';
+
+		const label = document.createElement('label');
+		label.htmlFor = id;
+		const readout = document.createElement('span');
+		readout.id = `${id}Value`;
+		label.append(text, readout);
+
+		const input = document.createElement('input');
+		Object.assign(input, {
+			type: 'range',
+			id,
+			min,
+			max,
+			step,
+		});
+
+		row.append(label, input);
+		return {row, input, readout};
+	}
+
+	function showSlider(id, value, format) {
+		document.getElementById(id).value = value;
+		document.getElementById(`${id}Value`).textContent = format(value);
+	}
+
+	// The atlas only ever grows and stops at 64 cells, so a long session of trying colours would run it dry.
+	// destroy() is the one call that empties it, and it leaves the options and the shell definitions alone.
+	function recycleAtlas() {
+		if (Fireworks.state().sprites < 40) return;
+		const running = Fireworks.running;
+		Fireworks.destroy();
+		if (running) Fireworks.start();
+	}
+
+	// One control for every form a colour option takes.
+	// The hue sliders and the picker commit on release, since every colour passed through costs an atlas cell.
+	function colourControl(id, onChange, inherit) {
+		const holder = document.getElementById(id);
+		const mode = document.createElement('select');
+		const palette = document.createElement('select');
+		const picker = document.createElement('input');
+		const list = document.createElement('input');
+		const from = sliderRow(`${id}HueFrom`, 'Hue from', 0, 360, 5);
+		const to = sliderRow(`${id}HueTo`, 'Hue to', 0, 360, 5);
+		const shown = {
+			palette: [palette],
+			colour: [picker],
+			list: [list],
+			hue: [from.row, to.row],
+		};
+
+		mode.id = `${id}Mode`;
+		if (inherit) addOption(mode, 'inherit', 'the shell it carries');
+		addOption(mode, 'palette', 'a palette');
+		addOption(mode, 'colour', 'one colour');
+		addOption(mode, 'list', 'a list of colours');
+		addOption(mode, 'hue', 'a hue range');
+		for (const name of Fireworks.palettes) addOption(palette, name);
+
+		picker.type = 'color';
+		picker.value = '#ffb347';
+		list.type = 'text';
+		list.placeholder = '#ff2d95, gold, hsl(190 100% 60%)';
+		from.input.value = 0;
+		to.input.value = 360;
+		holder.append(mode, palette, picker, list, from.row, to.row);
+
+		function reveal() {
+			for (const name in shown) {
+				for (const el of shown[name]) el.hidden = name !== mode.value;
+			}
+			from.readout.textContent = degrees(from.input.value);
+			to.readout.textContent = degrees(to.input.value);
+		}
+
+		function current() {
+			if (mode.value === 'inherit') return null;
+			if (mode.value === 'palette') return palette.value;
+			if (mode.value === 'colour') return picker.value;
+			if (mode.value === 'hue') return [Number(from.input.value), Number(to.input.value)];
+
+			// Commas inside rgb() and hsl() belong to the colour, not the list
+			const colours = list.value.split(/,(?![^(]*\))/).map(colour => colour.trim()).filter(Boolean);
+			const bad = colours.some(colour => !CSS.supports('color', colour));
+			list.classList.toggle('invalid', bad);
+			return bad || !colours.length ? undefined : colours;
+		}
+
+		function commit() {
+			reveal();
+			const spec = current();
+			if (spec === undefined) return;
+			recycleAtlas();
+			onChange(spec);
+		}
+
+		for (const el of [mode, palette, picker, list, from.input, to.input]) el.addEventListener('change', commit);
+		from.input.addEventListener('input', () => {
+			if (Number(to.input.value) < Number(from.input.value)) to.input.value = from.input.value;
+			reveal();
+		});
+		to.input.addEventListener('input', () => {
+			if (Number(from.input.value) > Number(to.input.value)) from.input.value = to.input.value;
+			reveal();
+		});
+
+		return spec => {
+			const hue = Array.isArray(spec) ? spec : spec?.hue;
+			list.classList.remove('invalid');
+
+			if (spec === null || spec === undefined) {
+				mode.value = 'inherit';
+			} else if (Fireworks.palettes.includes(spec)) {
+				mode.value = 'palette';
+				palette.value = spec;
+			} else if (typeof spec === 'string' && /^#[0-9a-f]{6}$/i.test(spec)) {
+				mode.value = 'colour';
+				picker.value = spec;
+			} else if (Array.isArray(hue) && typeof hue[0] === 'number') {
+				mode.value = 'hue';
+				from.input.value = hue[0];
+				to.input.value = hue[1];
+			} else {
+				mode.value = 'list';
+				list.value = [].concat(spec).join(', ');
+			}
+			reveal();
+		};
+	}
+
+	function readShell(name) {
+		const def = Fireworks.shell(name);
+		if (def.pistil) def.pistil = structuredClone({...shellBase, ...def.pistil, pistil: null});
+		return def;
+	}
+
+	function editTarget() {
+		return part === 'pistil' && editor.pistil ? editor.pistil : editor;
+	}
+
+	// A named shell is used as it ships until a control moves, and what comes out of that is registered as custom.
+	// The show is only pointed at it the first time, so weights set after that survive further edits.
+	function applyEditor() {
+		Fireworks.registerShell('custom', structuredClone(editor));
+		if (editing !== 'custom') {
+			editing = 'custom';
+			document.getElementById('ShellName').value = 'custom';
+			useShell('custom');
+		}
+		syncSnippet();
+	}
+
+	function shellTable(name) {
+		const table = {};
+		for (const shell of Fireworks.shells) table[shell] = 0;
+		if (name === 'mixed') return Object.assign(table, factoryShells);
+		table[name] = 1;
+		return table;
+	}
+
+	function markShell(name) {
+		for (const button of document.querySelectorAll('#ShellButtons button')) {
+			button.classList.toggle('active', button.dataset.shell === name);
+		}
+	}
+
+	function useShell(name) {
+		Fireworks.set({shell: name === 'mixed' ? 'peony' : name, show: {shells: shellTable(name)}});
+		markShell(name);
+		syncWeights();
+	}
+
+	function loadShell(name) {
+		editing = name;
+		part = 'shell';
+		if (name !== 'mixed') editor = readShell(name);
+		document.getElementById('ShellName').value = name;
+		useShell(name);
+		syncShell();
+		syncSnippet();
+	}
+
+	function syncShell() {
+		const def = editTarget();
+		for (const id in shellSliders) {
+			const {field, end, format} = shellSliders[id];
+			showSlider(id, end === undefined ? def[field] : asPair(def[field])[end], format);
+		}
+		for (const id in shellSelects) document.getElementById(id).value = def[shellSelects[id]];
+		showShellColour(def.colour);
+
+		const partSelect = document.getElementById('ShellPart');
+		partSelect.value = part;
+		partSelect.disabled = !editor.pistil;
+		document.getElementById('Pistil').checked = !!editor.pistil;
+	}
+
+	function syncSliders(opts = Fireworks.get()) {
+		for (const id in sliders) {
+			const {path, end, format} = sliders[id];
+			const value = read(path, opts);
+			showSlider(id, end === undefined ? value : asPair(value)[end], format);
+		}
+	}
+
+	function syncWeights(opts = Fireworks.get()) {
+		for (const name in weights) {
+			const value = opts.show.shells[name] ?? 0;
+			weights[name].input.value = value;
+			weights[name].readout.textContent = value;
+		}
+	}
+
+	function syncPosition(id, opts = Fireworks.get()) {
+		const value = read(positions[id], opts);
+		const point = isPlain(value);
+		document.getElementById(id).value = point ? 'point' : value;
+		document.getElementById(`${id}Point`).hidden = !point;
+
+		for (const axis of ['X', 'Y']) {
+			const input = document.getElementById(`${id}${axis}`);
+			if (point) input.value = value[axis.toLowerCase()];
+			document.getElementById(`${id}${axis}Value`).textContent = percent(Number(input.value));
+		}
+	}
+
+	function syncPanel() {
+		const opts = Fireworks.get();
+		syncSliders(opts);
+		syncWeights(opts);
+		for (const id in toggles) document.getElementById(id).checked = read(toggles[id], opts);
+		for (const id in selects) document.getElementById(id).value = String(read(selects[id], opts));
+		for (const id in positions) syncPosition(id, opts);
+		for (const id in fields) {
+			const input = document.getElementById(id);
+			input.value = read(fields[id].path, opts);
+			input.classList.remove('invalid');
+		}
+
+		showRocketColour(opts.rocket.colour);
+		syncShell();
+		syncSnippet();
+	}
+
+	for (const id in sliders) {
+		const {path, end, gap} = sliders[id];
+		document.getElementById(id).addEventListener('input', event => {
+			const value = Number(event.target.value);
+			write(path, end === undefined ? value : nudge(asPair(read(path)), end, value, gap));
+			syncSliders();
+		});
+	}
+
+	for (const id in toggles) {
+		document.getElementById(id).addEventListener('change', event => write(toggles[id], event.target.checked));
+	}
+
+	// set() only switches the show on a running page, so after Stop the checkbox starts one by hand
+	document.getElementById('ShowEnabled').addEventListener('change', event => {
+		if (event.target.checked) Fireworks.show();
+		else Fireworks.stopShow();
+	});
+
+	for (const id in selects) {
+		document.getElementById(id).addEventListener('change', event => {
+			write(selects[id], event.target.value === 'false' ? false : event.target.value);
+		});
+	}
+
+	for (const id in fields) {
+		const {path, parse} = fields[id];
+		document.getElementById(id).addEventListener('change', event => {
+			const value = parse(event.target.value);
+			event.target.classList.toggle('invalid', value === undefined);
+			if (value !== undefined) write(path, value);
+		});
+	}
+
+	for (const id in positions) {
+		const select = document.getElementById(id);
+		const x = document.getElementById(`${id}X`);
+		const y = document.getElementById(`${id}Y`);
+		const apply = () => {
+			write(positions[id], select.value === 'point' ? {x: Number(x.value), y: Number(y.value)} : select.value);
+			syncPosition(id);
+		};
+
+		for (const keyword of keywords) addOption(select, keyword);
+		addOption(select, 'point', 'a fixed point');
+		select.addEventListener('change', apply);
+		x.addEventListener('input', apply);
+		y.addEventListener('input', apply);
+	}
+
+	for (const id in shellSliders) {
+		const {field, end, gap} = shellSliders[id];
+		document.getElementById(id).addEventListener('input', event => {
+			const value = Number(event.target.value);
+			const def = editTarget();
+			def[field] = end === undefined ? value : nudge(asPair(def[field]), end, value, gap);
+			applyEditor();
+			syncShell();
+		});
+	}
+
+	for (const id in shellSelects) {
+		document.getElementById(id).addEventListener('change', event => {
+			editTarget()[shellSelects[id]] = event.target.value;
+			applyEditor();
+		});
+	}
+
+	document.getElementById('Pistil').addEventListener('change', event => {
+		editor.pistil = event.target.checked ? structuredClone({...shellBase, ...pistilDefault}) : null;
+		if (!editor.pistil) part = 'shell';
+		applyEditor();
+		syncShell();
+	});
+
+	document.getElementById('ShellPart').addEventListener('change', event => {
+		part = event.target.value;
+		syncShell();
+	});
+
+	document.getElementById('ShellName').addEventListener('change', event => loadShell(event.target.value));
+
+	const showRocketColour = colourControl('RocketColour', spec => write('rocket.colour', spec), true);
+	const showShellColour = colourControl('ShellColour', spec => {
+		editTarget().colour = spec;
+		applyEditor();
+	});
+
+	const shellName = document.getElementById('ShellName');
+	const pointerClick = document.getElementById('PointerClick');
+	const shellButtons = document.getElementById('ShellButtons');
+	const shellWeights = document.getElementById('ShellWeights');
+
+	addOption(pointerClick, 'launch', 'launch the default shell');
+	addOption(pointerClick, 'burst', 'burst on the spot');
+	for (const name of [...builtIn, 'custom']) addOption(pointerClick, name, `launch a ${name}`);
+	addOption(pointerClick, 'false', 'nothing');
+
+	for (const name of ['mixed', ...builtIn, 'custom']) addOption(shellName, name);
+
+	for (const name of ['mixed', ...builtIn]) {
+		const button = document.createElement('button');
+		button.textContent = name;
+		button.dataset.shell = name;
+		button.addEventListener('click', () => {
+			loadShell(name);
+			if (name !== 'mixed') Fireworks.burst('sky', name);
+		});
+		shellButtons.appendChild(button);
+	}
+
+	for (const name of [...builtIn, 'custom']) {
+		const weight = sliderRow(`Weight-${name}`, name, 0, 10, 1);
+		weight.input.addEventListener('input', () => {
+			write('show.shells', {[name]: Number(weight.input.value)});
+			weight.readout.textContent = weight.input.value;
+			markShell(null);
+		});
+		weights[name] = weight;
+		shellWeights.appendChild(weight.row);
+	}
+
+	const actions = {
+		start: () => {
+			Fireworks.start();
+			syncPanel();
+		},
+		stop: () => {
+			Fireworks.stop();
+			syncPanel();
+		},
+		pause: () => Fireworks.pause(),
+		resume: () => Fireworks.resume(),
+		launch: () => Fireworks.launch({to: 'sky'}),
+		burst: () => Fireworks.burst('sky'),
+		salvo: () => Fireworks.launch({count: [4, 7], stagger: [80, 200], to: 'sky'}),
+		clearTrails: () => Fireworks.clearTrails(),
+		reset: () => {
+			Fireworks.reset();
+			Fireworks.set(demoStart);
+			editor = readShell('peony');
+			Fireworks.registerShell('custom', structuredClone(editor));
+			loadShell('mixed');
+			syncPanel();
+		},
+		copy: async () => {
+			const button = document.getElementById('CopyButton');
+			try {
+				await navigator.clipboard.writeText(document.getElementById('Snippet').textContent);
+				button.textContent = 'Copied';
+			} catch {
+				button.textContent = 'Clipboard blocked, select it by hand';
+			}
+			setTimeout(() => button.textContent = 'Copy to clipboard', 2000);
+		},
+	};
+
+	document.querySelectorAll('[data-action]').forEach(button => {
+		button.addEventListener('click', () => actions[button.dataset.action]());
+	});
+
+	// Matches the option path as well as the label and the tooltip, so "show.rate" finds Rate min
+	function searchText(row) {
+		const parts = [row.textContent, row.title];
+		for (const el of row.querySelectorAll('[id], [title]')) {
+			parts.push(el.title, help[el.id]?.[0]);
+		}
+		return parts.join(' ').toLowerCase();
+	}
+
+	document.getElementById('OptionFilter').addEventListener('input', event => {
+		const query = event.target.value.trim().toLowerCase();
+		for (const row of document.querySelectorAll('.panel > .row, .panel > .check')) {
+			row.classList.toggle('filtered', !!query && !searchText(row).includes(query));
+		}
+
+		// Nothing here collapses, so a heading left with nothing under it goes as well
+		for (const heading of document.querySelectorAll('.panel h2')) {
+			const rows = [];
+			for (let node = heading.nextElementSibling; node && node.tagName !== 'H2'; node = node.nextElementSibling) {
+				if (node.matches('.row, .check')) rows.push(node);
+			}
+			heading.classList.toggle('filtered', !!query && rows.length > 0 && rows.every(row => row.classList.contains('filtered')));
+		}
+	});
+
+	Fireworks.registerShell('custom', structuredClone(editor));
+	buildReference();
+	Fireworks.start(demoStart);
+	loadShell('mixed');
+	syncPanel();
+
+	setInterval(() => {
+		const s = Fireworks.state();
+		document.getElementById('Readout').textContent = [
+			`running    ${s.running}`,
+			`paused     ${s.paused}`,
+			`show       ${s.show}`,
+			`fps        ${s.fps.toFixed(1)}`,
+			`particles  ${s.particles} / ${s.pool}`,
+			`queued     ${s.queued}`,
+			`degrade    ${(s.scale * 100).toFixed(0)}%`,
+			`sprites    ${s.sprites}`,
+		].join('\n');
+	}, 500);
+</script>
+
+</body>
+</html>
