@@ -105,9 +105,11 @@ const Fireworks = (() => {
 	const _optionRules = {
 		layer: _oneOf('front', 'behind'),
 		respectReducedMotion: _oneOf('reduce', 'block', 'ignore', true, false),
+		maxDpr: value => Number.isFinite(value) && value > 0,
 		rocket: {colour: value => value === null || _colourOk(value)},
 		flight: {
 			mode: _oneOf('guided', 'ballistic'),
+			speed: value => _rangeOk(value) && [].concat(value).every(end => end > 0),
 			curveSide: _oneOf('outward', 'inward', 'left', 'right', 'random'),
 		},
 		show: {from: _positionOk, to: _positionOk, shells: _weightsOk},
@@ -133,6 +135,7 @@ const Fireworks = (() => {
 	const MAX_SPRITES = 64;
 	const MAX_SHELLS = 4096;
 	const MAX_WARNINGS = 20;
+	const MIN_LIFE = 0.01;
 	const DITHER = 64;
 	const EDGES = ['bottom', 'bottom', 'bottom', 'left', 'right'];
 	const POSITIONS = ['top', 'bottom', 'left', 'right', 'top-left', 'top-right', 'bottom-left', 'bottom-right', 'edges', 'random', 'sky', 'pointer'];
@@ -589,6 +592,8 @@ const Fireworks = (() => {
 	function _spawnSpark(x, y, vx, vy, life, size, alpha, shell, sprite, flags) {
 		const i = _take();
 		if (i < 0) return -1;
+		// A slot with no life left reads as free, so a spark born without any would never be handed back
+		life = Math.max(MIN_LIFE, life);
 
 		_px[i] = x;
 		_py[i] = y;
@@ -618,7 +623,7 @@ const Fireworks = (() => {
 		_py[index] = _py[i];
 		_pvx[index] = _pvx[i] * 0.2;
 		_pvy[index] = _pvy[i] * 0.2;
-		const life = _randOf(shell.emberLife);
+		const life = Math.max(MIN_LIFE, _randOf(shell.emberLife));
 		_pLife[index] = life;
 		_pMaxLife[index] = life;
 		_pSize[index] = _pSize[i] * 0.6;
@@ -995,6 +1000,9 @@ const Fireworks = (() => {
 			const vx = _pvx[i];
 			const vy = _pvy[i];
 			const speed = flags & FLAG_STREAK ? Math.hypot(vx, vy) : 0;
+
+			// Nothing to draw, and the stretch below would divide by it
+			if (size <= 0) continue;
 
 			// Stretching the round cell along the heading is the motion blur a drawn line segment would give, for the same one blit
 			if (speed > 20) {

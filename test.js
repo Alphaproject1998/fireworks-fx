@@ -714,6 +714,25 @@ drain();
 Fireworks.reset();
 Fireworks.set(quiet);
 
+// Zero is a number like any other to the checks, so each place it would stall the loop or divide has to cope with it
+Fireworks.burst({x: 600, y: 300}, {count: 5, life: 0, flash: 0, pistil: null});
+Fireworks.burst({x: 600, y: 300}, {count: 5, life: 0.5, trail: 'embers', emberRate: 30, emberLife: 0, flash: 0, pistil: null});
+frames(300);
+assert.strictEqual(Fireworks.state().particles, 0, 'sparks and embers with no life should still hand their slots back');
+assert.strictEqual(rafQueue.length, 0, 'and let the loop sleep');
+points = [];
+Fireworks.burst({x: 600, y: 300}, {count: 3, size: 0, speed: 300, flash: 0, pistil: null});
+frames(3);
+assert.strictEqual(points.length, 0, 'a spark with no size should not be drawn, let alone somewhere else');
+drain();
+lastBurst = null;
+Fireworks.launch({to: {x: 600, y: 300}, flight: {speed: 0}});
+frames(200);
+assert.ok(lastBurst, 'a flight speed of 0 should be ignored rather than hang in the air for good');
+Fireworks.set({maxDpr: 0});
+assert.strictEqual(Fireworks.get('maxDpr'), 2, 'a pixel ratio of 0 should be ignored');
+drain();
+
 // setDefaults() is for the next start(), and gives way to anything the page has set for itself
 Fireworks.stop();
 Fireworks.set({trailSweep: 7});
