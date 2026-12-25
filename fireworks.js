@@ -156,6 +156,8 @@ const Fireworks = (() => {
 	let _atlasCtx = null;
 	let _dither = null;
 	let _spriteColours = [];
+	let _spriteUsed = [];
+	let _spriteTick = 0;
 	const _spriteIndex = new Map();
 
 	const _shellCache = new Map();
@@ -300,18 +302,49 @@ const Fireworks = (() => {
 		return _palettes.white;
 	}
 
-	// Cells are only ever appended, so an index handed to a live particle stays valid for the run
 	function _spriteFor(colour) {
-		const known = _spriteIndex.get(colour);
-		if (known !== undefined) return known;
-		if (_spriteColours.length >= MAX_SPRITES) return 0;
-
-		const index = _spriteColours.length;
-		_spriteColours.push(colour);
-		_growAtlas(index + 1);
-		_drawSpark(index, colour);
-		_spriteIndex.set(colour, index);
+		let index = _spriteIndex.get(colour);
+		if (index === undefined) {
+			index = _spriteColours.length < MAX_SPRITES ? _spriteColours.length : _freeSprite();
+			if (index < 0) return 0;
+			_spriteColours[index] = colour;
+			_growAtlas(index + 1);
+			_drawSpark(index, colour);
+			_spriteIndex.set(colour, index);
+		}
+		_spriteUsed[index] = ++_spriteTick;
 		return index;
+	}
+
+	// A live particle and a shell in flight both hold cells by index, so a full atlas can only take back one that none of them use.
+	// The longest unused goes first, which also keeps it off the colours of a shell that is halfway through compiling
+	function _freeSprite() {
+		_compactShells();
+		const held = new Uint8Array(MAX_SPRITES);
+		const hold = shell => {
+			for (const sprite of shell.sprites) held[sprite] = 1;
+			if (shell.pistil) hold(shell.pistil);
+		};
+		_shellList.forEach(hold);
+		for (let i = 0; i < _top; i++) {
+			if (_pLife[i] > 0) held[_pSprite[i]] = 1;
+		}
+
+		let oldest = -1;
+		for (let n = 0; n < MAX_SPRITES; n++) {
+			if (!held[n] && (oldest < 0 || _spriteUsed[n] < _spriteUsed[oldest])) oldest = n;
+		}
+		if (oldest < 0) return -1;
+
+		_spriteIndex.delete(_spriteColours[oldest]);
+		for (const [name, shell] of _shellCache) {
+			if (_usesSprite(shell, oldest)) _shellCache.delete(name);
+		}
+		return oldest;
+	}
+
+	function _usesSprite(shell, sprite) {
+		return shell.sprites.includes(sprite) || (!!shell.pistil && _usesSprite(shell.pistil, sprite));
 	}
 
 	function _growAtlas(cells) {
@@ -1614,6 +1647,7 @@ const Fireworks = (() => {
 		_atlas = null;
 		_atlasCtx = null;
 		_spriteColours = [];
+		_spriteUsed = [];
 		_spriteIndex.clear();
 		_shellCache.clear();
 		_shellList = [];

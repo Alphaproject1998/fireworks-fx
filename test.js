@@ -7,6 +7,7 @@ const assert = require('assert');
 
 let drawCalls = 0;
 let points = [];
+let cells = [];
 let fills = 0;
 let clears = 0;
 let now = 0;
@@ -52,6 +53,7 @@ function makeContext() {
 		drawImage(...args) {
 			drawCalls++;
 			if (args.length !== 9) return;
+			cells.push(args[1] / 64);
 			if (transformed) points.push({x: tx / 2, y: ty / 2});
 			else points.push({x: (args[5] + args[7] / 2) / 2, y: (args[6] + args[8] / 2) / 2});
 		},
@@ -354,6 +356,42 @@ assert.strictEqual(launchTimes.length, 4, 'both salvos should have fired');
 assert.ok(launchTimes[2] - salvoStart < 200, `the 100ms rocket should not wait for the 500ms one, it went at ${launchTimes[2] - salvoStart}ms`);
 Fireworks.off('launch', stampLaunch);
 drain();
+
+// A full atlas takes back cells nothing is using, so a page making up colours as it goes never runs out
+const cellsOver = (spec, count = 60) => {
+	Fireworks.burst({x: 600, y: 300}, {count: 1, speed: 0, life: 1, gravity: 0, flash: 0, pistil: null, colour: '#ff0000', ...spec});
+	cells = [];
+	frames(count);
+	drain();
+	return cells;
+};
+const [redCell] = cellsOver({}, 1);
+const [blueCell] = cellsOver({colour: '#0000ff'}, 1);
+assert.notStrictEqual(redCell, blueCell, 'two colours should have a sprite each');
+const spark = {count: 1, speed: 0, life: 1, gravity: 0, drag: 0, flicker: 0, flash: 0, pistil: null};
+const hex = n => `#${(0x100000 + n * 4099).toString(16)}`;
+Fireworks.burst({x: 100, y: 100}, {...spark, life: 20, colour: '#0000ff'});
+Fireworks.launch({from: {x: 300, y: 700}, to: {x: 300, y: 100}, flight: {speed: 60}, rocket: {exhaust: 0, colour: '#0000ff'}, shell: {...spark, colour: '#00ff00', life: 0.2}});
+const handedOut = new Set();
+for (let n = 0; n < 200; n++) {
+	Fireworks.burst({x: 600, y: 300}, {...spark, life: 0.02, colour: hex(n)});
+	cells = [];
+	frames(1);
+	assert.strictEqual(cells.length, 3, 'the two held sparks and the new one should draw');
+	assert.strictEqual(cells[0], blueCell, 'a cell in use should stay with the spark using it');
+	assert.notStrictEqual(cells[2], blueCell, 'and not be handed to another colour');
+	handedOut.add(cells[2]);
+	frames(1);
+}
+assert.ok(handedOut.size > 20, `new colours should get cells of their own, got ${handedOut.size}`);
+assert.strictEqual(Fireworks.state().sprites, 64, 'the atlas should stay at its cap');
+drain(2000);
+assert.deepStrictEqual(cellsOver({colour: hex(500)}, 1), cellsOver({colour: hex(500)}, 1), 'a colour should keep its cell while there is room');
+for (const name of Fireworks.shells) {
+	Fireworks.burst({x: 600, y: 300}, name);
+	frames(2);
+}
+drain(2000);
 
 for (const name of Fireworks.shells) {
 	lastBurst = null;

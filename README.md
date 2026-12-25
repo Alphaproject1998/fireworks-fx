@@ -253,7 +253,7 @@ Every handler is free to call `stop()`, `set()` or `reset()`, even mid-frame.
 
 - `layer: 'behind'` only works if nothing in the page paints an opaque background over the negative z-index canvas. Give `<body>` a transparent background and put the page's own background on a wrapper, or on `<html>`.
 - The sparks add light, so the defaults are tuned for a dark page. Over a white background the white cores and soft halos lose most of their contrast.
-- Each distinct colour is one sprite in a 64 cell atlas, and `rainbow` alone takes 24. Past 64, a new colour draws with the first sprite instead. `destroy()` is what empties the atlas, so a page that generates colours on the fly should call it now and then.
+- Each distinct colour is one sprite in a 64 cell atlas, and `rainbow` alone takes 24. Once it is full, a new colour takes over the cell that has gone unused the longest. The limit is 64 colours in the air at the same moment, and past that a new one borrows the first sprite.
 
 ## Contributing
 

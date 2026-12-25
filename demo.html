@@ -1294,17 +1294,9 @@ Fireworks.burst('sky', {colour: [180, 260]});</code></pre>
 		document.getElementById(`${id}Value`).textContent = format(value);
 	}
 
-	// The atlas only ever grows and stops at 64 cells, so a long session of trying colours would run it dry.
-	// destroy() is the one call that empties it, and it leaves the options and the shell definitions alone.
-	function recycleAtlas() {
-		if (Fireworks.state().sprites < 40) return;
-		const running = Fireworks.running;
-		Fireworks.destroy();
-		if (running) Fireworks.start();
-	}
 
 	// One control for every form a colour option takes.
-	// The hue sliders and the picker commit on release, since every colour passed through costs an atlas cell.
+	// The hue sliders and the picker commit on release, since every colour passed through is another sprite to draw.
 	function colourControl(id, onChange, inherit) {
 		const holder = document.getElementById(id);
 		const mode = document.createElement('select');
@@ -1361,7 +1353,6 @@ Fireworks.burst('sky', {colour: [180, 260]});</code></pre>
 			reveal();
 			const spec = current();
 			if (spec === undefined) return;
-			recycleAtlas();
 			onChange(spec);
 		}
 
