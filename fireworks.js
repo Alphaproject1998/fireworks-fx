@@ -1609,7 +1609,8 @@ const Fireworks = (() => {
 	}
 
 	function get(key) {
-		return key ? _opts[key] : _merge({}, _opts);
+		const copy = _merge({}, _opts);
+		return key ? copy[key] : copy;
 	}
 
 	function reset() {

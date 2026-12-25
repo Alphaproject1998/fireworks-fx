@@ -733,6 +733,10 @@ Fireworks.set({maxDpr: 0});
 assert.strictEqual(Fireworks.get('maxDpr'), 2, 'a pixel ratio of 0 should be ignored');
 drain();
 
+Fireworks.get('flight').speed[0] = 'fast';
+Fireworks.get('flight').mode = 'teleport';
+assert.ok(Fireworks.get('flight').speed[0] === 520 && Fireworks.get('flight').mode === 'guided', 'changing what get() hands back should not change the options behind the checks');
+
 // setDefaults() is for the next start(), and gives way to anything the page has set for itself
 Fireworks.stop();
 Fireworks.set({trailSweep: 7});
