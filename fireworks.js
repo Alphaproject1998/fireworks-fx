@@ -145,7 +145,12 @@ const Fireworks = (() => {
 	const FLAG_EMBERS = 4;
 	const FLAG_GUIDED = 8;
 
-	let _opts = _merge({}, _defaults);
+	// The shape options are checked against, kept as shipped because setDefaults() can turn a range into a single number
+	const _schema = _merge({}, _defaults);
+	// What the page asked for is kept apart from what it sits on, so setDefaults() reaches the next start() without overruling an earlier set()
+	let _base = _merge({}, _defaults);
+	let _chosen = {};
+	let _opts = _merge({}, _base);
 	let _canvas = null;
 	let _ctx = null;
 	let _identity = true;
@@ -1347,7 +1352,7 @@ const Fireworks = (() => {
 			_warn(`ignored options: ${JSON.stringify(source) ?? source} is not an object`);
 			return {};
 		}
-		const clean = _validateGroup(source, _defaults, _optionRules, '');
+		const clean = _validateGroup(source, _schema, _optionRules, '');
 		// true and false are what snow-fx and critter-fx take, so one config carries across the family
 		if (typeof clean.respectReducedMotion === 'boolean') clean.respectReducedMotion = clean.respectReducedMotion ? 'block' : 'ignore';
 		return clean;
@@ -1390,7 +1395,7 @@ const Fireworks = (() => {
 			const value = options[key];
 			if (value === undefined) continue;
 			if (key === 'flight' || key === 'rocket') {
-				const group = _validateGroup({[key]: value}, _defaults, _optionRules, '')[key];
+				const group = _validateGroup({[key]: value}, _schema, _optionRules, '')[key];
 				if (group) clean[key] = group;
 			} else if (key === 'from' || key === 'to') {
 				clean[key] = _cleanPosition(value, key);
@@ -1410,11 +1415,16 @@ const Fireworks = (() => {
 		return _opts.show.enabled && !(_opts.respectReducedMotion === 'reduce' && _reducedMotion());
 	}
 
+	function _choose(next) {
+		_merge(_chosen, next);
+		_opts = _merge(_merge({}, _base), _chosen);
+	}
+
 	function _applyOpts(next, force) {
 		next = _validate(next);
 		const rebuildCanvas = !!_canvas && (force || 'layer' in next || 'zIndex' in next || 'behindZIndex' in next || 'className' in next);
 
-		_merge(_opts, next);
+		_choose(next);
 		if (rebuildCanvas) _buildCanvas();
 		else if (_canvas && ('maxDpr' in next || force)) _applyResize();
 		if ('maxParticles' in next || force) _allocate();
@@ -1452,7 +1462,8 @@ const Fireworks = (() => {
 			return api;
 		}
 
-		_merge(_opts, _validate(options));
+		_base = _merge({}, _defaults);
+		_choose(_validate(options));
 		if (_blocked()) return api;
 
 		_ensureStage();
@@ -1594,7 +1605,9 @@ const Fireworks = (() => {
 	}
 
 	function reset() {
-		_opts = _merge({}, _defaults);
+		_base = _merge({}, _defaults);
+		_chosen = {};
+		_opts = _merge({}, _base);
 		if (_canvas) _applyOpts({}, true);
 		return api;
 	}

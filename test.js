@@ -714,6 +714,24 @@ drain();
 Fireworks.reset();
 Fireworks.set(quiet);
 
+// setDefaults() is for the next start(), and gives way to anything the page has set for itself
+Fireworks.stop();
+Fireworks.set({trailSweep: 7});
+Fireworks.setDefaults({trailFade: 0.5, trailSweep: 1, show: {rate: 2}});
+assert.strictEqual(Fireworks.get('trailFade'), 0, 'a set() should win over a default');
+Fireworks.reset();
+Fireworks.set({...quiet, trailSweep: 7});
+Fireworks.setDefaults({edgeInset: 90});
+Fireworks.start();
+assert.strictEqual(Fireworks.get('edgeInset'), 90, 'a new default should reach the next start()');
+assert.strictEqual(Fireworks.get('trailSweep'), 7, 'and leave what was set before it alone');
+Fireworks.set({show: {rate: [1, 3]}});
+assert.deepStrictEqual(Fireworks.get('show').rate, [1, 3], 'a range should still be allowed over a default that is a number');
+Fireworks.stop();
+Fireworks.setDefaults({trailFade: 0.12, trailSweep: 3, edgeInset: 40, show: {rate: [0.4, 1]}});
+Fireworks.reset();
+Fireworks.set(quiet);
+
 const info = Fireworks.debugInfo();
 const banner = require('fs').readFileSync(require('path').join(__dirname, 'fireworks.js'), 'utf8').match(/fireworks-fx v(\S+)/)[1];
 assert.strictEqual(info.version, banner, 'debugInfo should report the version in the banner');
