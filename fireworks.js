@@ -125,6 +125,7 @@ const Fireworks = (() => {
 	};
 
 	const VERSION = '0.1.0';
+	const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
 	const CELL = 64;
 	// The spark sprite is mostly falloff, so a cell drawn at four times the particle size reads as that size
 	const SPRITE_SCALE = 4;
@@ -273,7 +274,7 @@ const Fireworks = (() => {
 	}
 
 	function _reducedMotion() {
-		return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+		return window.matchMedia?.(REDUCED_MOTION).matches ?? false;
 	}
 
 	function _hueRange(from, to) {
@@ -1093,6 +1094,7 @@ const Fireworks = (() => {
 		_fire({
 			from: show.from,
 			to: _opts.pointer.aim && _pointer.active ? 'pointer' : show.to,
+			show: true,
 			shell: _pickWeighted(show.shells, _opts.shell),
 			count: firing ? Math.round(_randOf(_range(salvo.count))) : 1,
 			stagger: firing ? salvo.stagger : 0,
@@ -1168,6 +1170,21 @@ const Fireworks = (() => {
 		if (_opts.pauseOnBlur && !_paused && _busy() && !document.hidden) _loopStart();
 	}
 
+	// Turning the setting on partway through a show is someone asking for it to stop, so it is not left until the next start().
+	// What is already up finishes under 'reduce', which lets explicit calls through as well
+	function _onMotionChange() {
+		if (!_canvas || !_reducedMotion()) return;
+		if (_opts.respectReducedMotion === 'reduce') {
+			_showOn = false;
+			for (let i = _queue.length - 1; i >= 0; i--) {
+				if (_queue[i].options?.show) _queue.splice(i, 1);
+			}
+		} else if (_opts.respectReducedMotion === 'block' && !_fadeTimer) {
+			stop();
+			_emit('blocked', {reason: 'reduced-motion'});
+		}
+	}
+
 	function _onPointerMove(event) {
 		_pointer.x = event.clientX;
 		_pointer.y = event.clientY;
@@ -1196,6 +1213,9 @@ const Fireworks = (() => {
 		add(document, 'visibilitychange', _onVisibility);
 		add(window, 'blur', _onBlur);
 		add(window, 'focus', _onFocus);
+		// Safari 13 has the query but no way to listen to it like this, and there the setting is still read at every start
+		const motion = window.matchMedia?.(REDUCED_MOTION);
+		if (motion?.addEventListener) add(motion, 'change', _onMotionChange);
 		_bindPointer();
 	}
 
@@ -1401,6 +1421,7 @@ const Fireworks = (() => {
 		if ('pointer' in next || force) _bindPointer();
 		// Only enabled decides a running show, so tuning its rate leaves a show started or stopped by hand as it was
 		if (_running && (force || 'enabled' in (next.show ?? {}))) _showOn = _showWanted();
+		if (force || 'respectReducedMotion' in next) _onMotionChange();
 		if (_showOn) _loopStart();
 	}
 

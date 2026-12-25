@@ -88,7 +88,7 @@ Set at `start(opts)` or any time with `set(opts)`. Anything that takes a range a
 | `fadeOut` | `600` | Canvas fade out, in ms, on `stop()`. Whatever is already in the air keeps flying while it fades |
 | `pauseWhenHidden` | `true` | Stops the loop on a hidden tab |
 | `pauseOnBlur` | `false` | Stops the loop when the window loses focus |
-| `respectReducedMotion` | `'reduce'` | `'reduce'` drops the auto show and thins explicit calls, `'block'` stops everything, `'ignore'` runs regardless. `true` and `false` read as `'block'` and `'ignore'`, the same as in snow-fx and critter-fx |
+| `respectReducedMotion` | `'reduce'` | `'reduce'` drops the auto show and thins explicit calls, `'block'` stops everything, `'ignore'` runs regardless. Turned on mid-visit, `'reduce'` stops the show and lets what is in the air finish, `'block'` stops everything, and turning it off again restarts neither. `true` and `false` read as `'block'` and `'ignore'`, the same as in snow-fx and critter-fx |
 | `maxDpr` | `2` | Caps the device pixel ratio the canvas renders at |
 | `debug` | `false` | fps, particle, scale and sprite readout on the canvas |
 
@@ -245,7 +245,7 @@ Everything except `get()`, `shell()`, `state()` and `debugInfo()` returns `Firew
 | `idle` | `{}` | The last spark died and the loop went to sleep. |
 | `degrade` | `{fps, scale, live}` | The governor has shrunk or restored the bursts. |
 | `tick` | `{dt, fps}` | Every frame. |
-| `blocked` | `{reason}` | A call refused. Currently only `'reduced-motion'`, under `respectReducedMotion: 'block'`. |
+| `blocked` | `{reason}` | A call refused, or a run was stopped because the setting was turned on partway through. Currently only `'reduced-motion'`, under `respectReducedMotion: 'block'`. |
 
 Every handler is free to call `stop()`, `set()` or `reset()`, even mid-frame.
 

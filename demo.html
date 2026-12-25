@@ -1093,7 +1093,7 @@ Fireworks.burst('sky', {colour: [180, 260]});</code></pre>
 		PointerAim: ['pointer.aim', 'Show rockets target the pointer instead of the sky.'],
 		PointerIgnore: ['pointer.ignore', 'Clicks inside anything matching this selector are left to the page. Drop [data-fireworks-ignore] and this panel starts launching rockets.'],
 		TargetFps: ['targetFps', 'What the governor aims to hold, or 90% of what the display manages if that is lower, so a 30fps cap from battery saving is not read as load.'],
-		ReducedMotion: ['respectReducedMotion', 'reduce drops the auto show and thins explicit calls, block stops everything, ignore runs regardless. In code, true and false read as block and ignore, as they do in snow-fx and critter-fx.'],
+		ReducedMotion: ['respectReducedMotion', 'reduce drops the auto show and thins explicit calls, block stops everything, ignore runs regardless. It counts from the moment the setting is turned on, even mid-show. In code, true and false read as block and ignore, as they do in snow-fx and critter-fx.'],
 		AutoDegrade: ['autoDegrade', 'Spawn fewer sparks while fps sits under target, and creep back once it recovers.'],
 		PauseWhenHidden: ['pauseWhenHidden', 'Cancels the loop outright while the tab is hidden.'],
 		PauseOnBlur: ['pauseOnBlur', 'Same, but for the window losing focus.'],

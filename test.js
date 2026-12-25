@@ -140,7 +140,11 @@ global.window = {
 	innerWidth: 1200,
 	innerHeight: 800,
 	devicePixelRatio: 2,
-	matchMedia: query => ({matches: query.includes('reduced-motion') ? reducedMotion : false}),
+	matchMedia: query => ({
+		matches: query.includes('reduced-motion') ? reducedMotion : false,
+		addEventListener: (name, fn) => global.document.addEventListener(`motion${name}`, fn),
+		removeEventListener: (name, fn) => global.document.removeEventListener(`motion${name}`, fn),
+	}),
 	addEventListener: global.document.addEventListener,
 	removeEventListener: global.document.removeEventListener,
 };
@@ -516,6 +520,56 @@ Fireworks.start();
 assert.strictEqual(Fireworks.running, false, 'block should stop start under reduced motion');
 assert.strictEqual(blockedReason, 'reduced-motion', 'blocked should carry the reason');
 reducedMotion = false;
+
+// Turned on partway through, the setting stops the show there and then rather than at the next start()
+const turnMotion = value => {
+	reducedMotion = value;
+	fire('motionchange');
+};
+let blocks = 0;
+const countBlock = () => blocks++;
+Fireworks.on('blocked', countBlock);
+Fireworks.start({respectReducedMotion: 'reduce', show: {enabled: true, rate: 30, salvo: {chance: 1, count: 6, stagger: 300}}});
+frames(20);
+Fireworks.launch({count: 2, stagger: 5000});
+assert.ok(Fireworks.state().queued > 1, 'the show should have salvos waiting');
+const inAir = Fireworks.state().particles;
+turnMotion(true);
+assert.strictEqual(Fireworks.state().show, false, 'reduce should stop a running show');
+assert.strictEqual(Fireworks.state().queued, 1, 'and drop the rest of its salvos, but not a call the page made');
+assert.ok(Fireworks.running && inAir > 0 && Fireworks.state().particles === inAir, 'and leave what is in the air to finish');
+assert.strictEqual(blocks, 0, 'reduce should not report a block, since calls still go through');
+turnMotion(false);
+assert.strictEqual(Fireworks.state().show, false, 'turning it off again should not bring the show back');
+
+Fireworks.show();
+Fireworks.set({respectReducedMotion: 'block'});
+assert.strictEqual(Fireworks.running, true, 'block should leave it running while the setting is off');
+turnMotion(true);
+assert.strictEqual(Fireworks.running, false, 'block should stop everything');
+assert.strictEqual(blocks, 1, 'and say why');
+assert.strictEqual((listeners.motionchange ?? []).length, 0, 'stop should take the listener off');
+turnMotion(false);
+
+Fireworks.start({respectReducedMotion: 'ignore'});
+turnMotion(true);
+assert.ok(Fireworks.running && Fireworks.state().show, 'ignore should carry on');
+Fireworks.set({respectReducedMotion: 'block'});
+assert.strictEqual(Fireworks.running, false, 'switching to block with the setting already on should stop it too');
+turnMotion(false);
+Fireworks.off('blocked', countBlock);
+Fireworks.setDefaults({respectReducedMotion: 'block'});
+Fireworks.start({respectReducedMotion: 'ignore'});
+turnMotion(true);
+Fireworks.reset();
+assert.strictEqual(Fireworks.running, false, 'a reset() that brings block back should stop it as well');
+turnMotion(false);
+Fireworks.setDefaults({respectReducedMotion: 'reduce'});
+Fireworks.reset();
+const matchMedia = window.matchMedia;
+window.matchMedia = query => ({matches: matchMedia(query).matches});
+assert.doesNotThrow(() => Fireworks.start().stop({fade: false}), 'a browser that cannot listen to the setting should still start');
+window.matchMedia = matchMedia;
 
 Fireworks.reset();
 assert.strictEqual(Fireworks.get('respectReducedMotion'), 'reduce', 'reset should restore defaults');
