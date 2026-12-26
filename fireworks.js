@@ -488,19 +488,27 @@ const Fireworks = (() => {
 	}
 
 	function _buildCanvas() {
-		_destroyCanvas();
 		const canvas = document.createElement('canvas');
-		canvas.className = `fireworksfx-canvas ${_opts.className}`.trim();
 		canvas.setAttribute('aria-hidden', 'true');
 		canvas.setAttribute('role', 'presentation');
-		canvas.style.zIndex = _opts.layer === 'behind' ? _opts.behindZIndex : _opts.zIndex;
-		document.body.appendChild(canvas);
-
 		_canvas = canvas;
 		_ctx = canvas.getContext('2d');
+		_dress();
+		document.body.appendChild(canvas);
 		_applyResize();
 		// A canvas rebuilt by set() while stop() is fading out stays hidden with the rest of it
 		if (!_fadeTimer) _reveal();
+	}
+
+	function _dress() {
+		const visible = _canvas.classList.contains('fireworksfx-visible') ? ' fireworksfx-visible' : '';
+		_canvas.className = `fireworksfx-canvas${visible} ${_opts.className}`.trim();
+		_canvas.style.zIndex = _opts.layer === 'behind' ? _opts.behindZIndex : _opts.zIndex;
+	}
+
+	function _fitCanvas() {
+		_dress();
+		if (_dpr !== Math.min(window.devicePixelRatio || 1, _opts.maxDpr)) _applyResize();
 	}
 
 	function _reveal() {
@@ -1441,11 +1449,8 @@ const Fireworks = (() => {
 
 	function _applyOpts(next, force) {
 		next = _validate(next);
-		const rebuildCanvas = !!_canvas && (force || 'layer' in next || 'zIndex' in next || 'behindZIndex' in next || 'className' in next);
-
 		_choose(next);
-		if (rebuildCanvas) _buildCanvas();
-		else if (_canvas && ('maxDpr' in next || force)) _applyResize();
+		if (_canvas && (force || ['layer', 'zIndex', 'behindZIndex', 'className', 'maxDpr'].some(key => key in next))) _fitCanvas();
 		if ('maxParticles' in next || force) _allocate();
 		if ('pointer' in next || force) _bindPointer();
 		// Only enabled decides a running show, so tuning its rate leaves a show started or stopped by hand as it was
@@ -1487,7 +1492,10 @@ const Fireworks = (() => {
 		_choose(_validate(options));
 		if (_blocked()) return api;
 
+		// A bare burst() or a stop() still fading leaves a canvas up, built with other options than these
 		_ensureStage();
+		_fitCanvas();
+		_allocate();
 		_running = true;
 		_paused = false;
 		_bindPointer();

@@ -828,6 +828,21 @@ async function fades() {
 	assert.strictEqual(body.children.length, 0, 'stop({fade: false}) should cut straight away');
 	assert.strictEqual(stops, 2, 'stop({fade: false}) should fire stop straight away');
 
+	// A canvas from a bare burst() is already up when start() comes along with options for it
+	Fireworks.burst('sky', {count: 5});
+	Fireworks.start({...quiet, zIndex: 7, className: 'party', maxParticles: 400, maxDpr: 1});
+	const [reused] = body.children;
+	assert.strictEqual(reused.style.zIndex, 7, 'start() should move a canvas that is already up');
+	assert.ok(reused.className.includes('party'), 'and give it its class');
+	assert.strictEqual(reused.width, 1200, 'and its pixel ratio');
+	assert.strictEqual(Fireworks.state().pool, 400, 'and its pool size');
+	Fireworks.set({layer: 'behind', className: 'late'});
+	assert.strictEqual(body.children[0], reused, 'set() should keep the canvas, since a new one would drop the trails');
+	assert.strictEqual(reused.style.zIndex, -1, 'and still move it');
+	assert.ok(reused.className.includes('late') && reused.className.includes('fireworksfx-visible'), 'and change its class without hiding it');
+	Fireworks.stop({fade: false});
+	Fireworks.set({layer: 'front', zIndex: 9000, className: '', maxParticles: 3000, maxDpr: 2});
+
 	// The fade in reads the style first, so the canvas has an opacity 0 to transition from
 	let settled = 0;
 	global.getComputedStyle = () => {
