@@ -761,6 +761,10 @@ focused = true;
 Fireworks.set({pauseOnBlur: false, trailSweep: 0});
 drain();
 
+for (let n = 0; n < 5; n++) Fireworks.burst('sky', 'misnamed');
+assert.strictEqual(Fireworks.debugInfo().warnings.filter(warning => warning.includes('"misnamed"')).length, 1, 'an unknown shell in a show should not push every other warning out of debugInfo');
+drain();
+
 // setDefaults() is for the next start(), and gives way to anything the page has set for itself
 Fireworks.stop();
 Fireworks.set({trailSweep: 7});

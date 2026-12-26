@@ -205,6 +205,7 @@ const Fireworks = (() => {
 	const _handlers = {};
 	const _cleanups = [];
 	const _warnings = [];
+	const _warnedOnce = new Set();
 	let _probe = null;
 
 	function _injectStyles() {
@@ -267,6 +268,12 @@ const Fireworks = (() => {
 		console.warn(`[Fireworks] ${message}`);
 		_warnings.push(message);
 		if (_warnings.length > MAX_WARNINGS) _warnings.shift();
+	}
+
+	function _warnOnce(message) {
+		if (_warnedOnce.has(message)) return;
+		_warnedOnce.add(message);
+		_warn(message);
 	}
 
 	function _emit(name, detail) {
@@ -424,7 +431,7 @@ const Fireworks = (() => {
 		}
 
 		if (!_shellDefs[name]) {
-			_warn(`unknown shell "${name}"`);
+			_warnOnce(`unknown shell "${name}"`);
 			name = 'peony';
 		}
 		if (overrides) return _compile(_merge(_merge({}, _shellDefs[name]), overrides));
@@ -1692,6 +1699,7 @@ const Fireworks = (() => {
 		stop({fade: false});
 		document.getElementById('FireworksStyles')?.remove();
 		for (const key in _handlers) delete _handlers[key];
+		_warnedOnce.clear();
 
 		_atlas = null;
 		_atlasCtx = null;
