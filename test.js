@@ -737,6 +737,30 @@ Fireworks.get('flight').speed[0] = 'fast';
 Fireworks.get('flight').mode = 'teleport';
 assert.ok(Fireworks.get('flight').speed[0] === 520 && Fireworks.get('flight').mode === 'guided', 'changing what get() hands back should not change the options behind the checks');
 
+// Out of focus with pauseOnBlur, nothing but the focus coming back or the option going off may start the loop
+let focused = true;
+global.document.hasFocus = () => focused;
+Fireworks.set({pauseOnBlur: true});
+Fireworks.burst({x: 600, y: 300}, {count: 5, life: 3});
+focused = false;
+fire('blur');
+Fireworks.burst({x: 600, y: 300}, {count: 5, life: 3});
+Fireworks.set({trailSweep: 2});
+assert.strictEqual(rafQueue.length, 0, 'a call made out of focus should not wake the loop');
+assert.strictEqual(Fireworks.state().paused, true, 'state should say it is paused');
+focused = true;
+fire('focus');
+assert.strictEqual(rafQueue.length, 1, 'the focus coming back should');
+focused = false;
+fire('blur');
+Fireworks.set({pauseOnBlur: false});
+assert.strictEqual(rafQueue.length, 1, 'and so should turning the option off');
+Fireworks.set({pauseOnBlur: true});
+assert.strictEqual(rafQueue.length, 0, 'turning it on out of focus should pause there and then');
+focused = true;
+Fireworks.set({pauseOnBlur: false, trailSweep: 0});
+drain();
+
 // setDefaults() is for the next start(), and gives way to anything the page has set for itself
 Fireworks.stop();
 Fireworks.set({trailSweep: 7});

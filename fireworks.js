@@ -1150,7 +1150,7 @@ const Fireworks = (() => {
 
 	function _loopStart() {
 		if (_rafId || _paused || !_canvas) return;
-		if (_opts.pauseWhenHidden && document.hidden) return;
+		if (_away()) return;
 		_lastTime = performance.now();
 		// The loop sleeps between shows, and a window spanning the gap would average in frames from minutes ago
 		_perf.window = 0;
@@ -1165,6 +1165,10 @@ const Fireworks = (() => {
 		_rafId = 0;
 	}
 
+	function _away() {
+		return (_opts.pauseWhenHidden && document.hidden) || (_opts.pauseOnBlur && !document.hasFocus());
+	}
+
 	function _busy() {
 		return _count > 0 || _showOn || _queue.length > 0;
 	}
@@ -1172,15 +1176,15 @@ const Fireworks = (() => {
 	function _onVisibility() {
 		if (!_opts.pauseWhenHidden) return;
 		if (document.hidden) _loopStop();
-		else if (!_paused && _busy() && !(_opts.pauseOnBlur && !document.hasFocus())) _loopStart();
+		else if (_busy()) _loopStart();
 	}
 
 	function _onBlur() {
-		if (_opts.pauseOnBlur && !_paused) _loopStop();
+		if (_opts.pauseOnBlur) _loopStop();
 	}
 
 	function _onFocus() {
-		if (_opts.pauseOnBlur && !_paused && _busy() && !document.hidden) _loopStart();
+		if (_opts.pauseOnBlur && _busy()) _loopStart();
 	}
 
 	// Turning the setting on partway through a show is someone asking for it to stop, so it is not left until the next start().
@@ -1440,7 +1444,9 @@ const Fireworks = (() => {
 		// Only enabled decides a running show, so tuning its rate leaves a show started or stopped by hand as it was
 		if (_running && (force || 'enabled' in (next.show ?? {}))) _showOn = _showWanted();
 		if (force || 'respectReducedMotion' in next) _onMotionChange();
-		if (_showOn) _loopStart();
+		// Either pause option can have been what was holding it, or be what should be holding it now
+		if (_away()) _loopStop();
+		else if (_busy()) _loopStart();
 	}
 
 	function _ensureStage() {
@@ -1657,7 +1663,7 @@ const Fireworks = (() => {
 	function state() {
 		return {
 			running: _running,
-			paused: _paused || (_opts.pauseWhenHidden && document.hidden),
+			paused: _paused || _away(),
 			show: _showOn,
 			particles: _count,
 			pool: _pool,
