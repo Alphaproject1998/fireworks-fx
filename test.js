@@ -10,6 +10,7 @@ let points = [];
 let cells = [];
 let fills = 0;
 let clears = 0;
+let gradient = [];
 let now = 0;
 let rafQueue = [];
 let rafId = 0;
@@ -29,7 +30,7 @@ function makeContext() {
 		},
 		// Like the real parser, an unreadable colour leaves the old value in place, which is what the library's colour check relies on
 		set fillStyle(value) {
-			if (typeof value !== 'string' || /^(#[0-9a-f]{3,8}|(rgb|hsl)a?\(.+\)|white|gold|black|red)$/i.test(value)) fill = value;
+			if (typeof value !== 'string' || /^(#[0-9a-f]{3,8}|(rgb|hsl)a?\(.+\)|(oklch|lab|color)\(.+\)|white|gold|black|red)$/i.test(value)) fill = value;
 		},
 		font: '',
 		save() {}, restore() {}, translate() {},
@@ -46,7 +47,7 @@ function makeContext() {
 		},
 		fillText() {},
 		beginPath() {}, moveTo() {}, lineTo() {}, stroke() {}, arc() {}, fill() {},
-		createRadialGradient: () => ({addColorStop() {}}),
+		createRadialGradient: () => ({addColorStop: (at, colour) => gradient.push(colour)}),
 		createPattern: () => ({pattern: true}),
 		createImageData: (w, h) => ({data: new Uint8ClampedArray(w * h * 4)}),
 		putImageData() {},
@@ -359,6 +360,18 @@ frames(40);
 assert.strictEqual(launchTimes.length, 4, 'both salvos should have fired');
 assert.ok(launchTimes[2] - salvoStart < 200, `the 100ms rocket should not wait for the 500ms one, it went at ${launchTimes[2] - salvoStart}ms`);
 Fireworks.off('launch', stampLaunch);
+drain();
+
+// The browser hands the newer syntaxes back as written, and an alpha put in the wrong place turns the spark into a solid square
+const halo = colour => {
+	gradient = [];
+	Fireworks.burst({x: 600, y: 300}, {count: 1, colour, flash: 0, pistil: null});
+	return gradient.slice(-2);
+};
+assert.deepStrictEqual(halo('#102030'), ['rgba(16,32,48,0.55)', 'rgba(16,32,48,0)'], 'a hex colour should fade out to nothing');
+assert.deepStrictEqual(halo('rgba(9, 8, 7, 0.5)'), ['rgba(9, 8, 7, 0.55)', 'rgba(9, 8, 7, 0)'], 'and one with an alpha');
+assert.deepStrictEqual(halo('oklch(0.7 0.2 30)'), ['oklch(0.7 0.2 30 / 0.55)', 'oklch(0.7 0.2 30 / 0)'], 'and an oklch one');
+assert.deepStrictEqual(halo('color(srgb 1 0.3 0.2 / 0.5)'), ['color(srgb 1 0.3 0.2 / 0.55)', 'color(srgb 1 0.3 0.2 / 0)'], 'and one with its alpha after a slash');
 drain();
 
 // A full atlas takes back cells nothing is using, so a page making up colours as it goes never runs out
