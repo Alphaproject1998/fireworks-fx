@@ -8,6 +8,7 @@ const assert = require('assert');
 let drawCalls = 0;
 let points = [];
 let cells = [];
+let kept = [];
 let fills = 0;
 let clears = 0;
 let gradient = [];
@@ -53,6 +54,7 @@ function makeContext() {
 		putImageData() {},
 		drawImage(...args) {
 			drawCalls++;
+			if (args.length === 5) kept.push({width: args[3], height: args[4]});
 			if (args.length !== 9) return;
 			cells.push(args[1] / 64);
 			if (transformed) points.push({x: tx / 2, y: ty / 2});
@@ -776,6 +778,27 @@ drain();
 
 for (let n = 0; n < 5; n++) Fireworks.burst('sky', 'misnamed');
 assert.strictEqual(Fireworks.debugInfo().warnings.filter(warning => warning.includes('"misnamed"')).length, 1, 'an unknown shell in a show should not push every other warning out of debugInfo');
+drain();
+
+// A phone hiding its address bar makes the window taller, and resizing a canvas wipes it
+Fireworks.start({...quiet, maxDpr: 2});
+Fireworks.burst({x: 600, y: 300}, {count: 5, life: 5, flash: 0, pistil: null});
+frames(2);
+kept = [];
+window.innerHeight = 860;
+fire('resize');
+frames(1);
+assert.strictEqual(body.children[0].height, 1720, 'the canvas should cover what the address bar gave up');
+assert.deepStrictEqual(kept, [{width: 2400, height: 1600}], 'and keep the trails that are already drawn, at the size they were');
+kept = [];
+fire('resize');
+frames(1);
+assert.strictEqual(kept.length, 0, 'a resize to the same size should not redraw anything');
+Fireworks.set({maxDpr: 1});
+assert.deepStrictEqual(kept, [{width: 1200, height: 860}], 'and a new pixel ratio should scale them with it');
+Fireworks.set({maxDpr: 2});
+window.innerHeight = 800;
+fire('resize');
 drain();
 
 // setDefaults() is for the next start(), and gives way to anything the page has set for itself

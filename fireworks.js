@@ -536,18 +536,33 @@ const Fireworks = (() => {
 	}
 
 	function _applyResize() {
+		const previousDpr = _dpr;
 		_dpr = Math.min(window.devicePixelRatio || 1, _opts.maxDpr);
 		_width = Math.max(1, window.innerWidth);
 		_height = Math.max(1, window.innerHeight);
 		if (!_canvas) return;
 
-		_canvas.width = Math.round(_width * _dpr);
-		_canvas.height = Math.round(_height * _dpr);
+		const pixelWidth = Math.round(_width * _dpr);
+		const pixelHeight = Math.round(_height * _dpr);
+		if (_canvas.width !== pixelWidth || _canvas.height !== pixelHeight) {
+			// Assigning width wipes the pixels, and a phone resizes every time its address bar comes or goes
+			const kept = _busy() ? _copyCanvas(_canvas) : null;
+			_canvas.width = pixelWidth;
+			_canvas.height = pixelHeight;
+			_identity = true;
+			if (kept) _ctx.drawImage(kept, 0, 0, (kept.width * _dpr) / previousDpr, (kept.height * _dpr) / previousDpr);
+		}
+		_ctx.globalCompositeOperation = 'lighter';
 		_canvas.style.width = `${_width}px`;
 		_canvas.style.height = `${_height}px`;
-		// Assigning width resets the context state along with the pixels
-		_ctx.globalCompositeOperation = 'lighter';
-		_identity = true;
+	}
+
+	function _copyCanvas(canvas) {
+		const copy = document.createElement('canvas');
+		copy.width = canvas.width;
+		copy.height = canvas.height;
+		copy.getContext('2d').drawImage(canvas, 0, 0);
+		return copy;
 	}
 
 	function _allocate() {
