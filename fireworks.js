@@ -1315,7 +1315,7 @@ const Fireworks = (() => {
 	// Caught here because addColorStop throws on it later, from inside the frame
 	function _parses(colour) {
 		if (typeof colour !== 'string') return false;
-		_probe ??= document.createElement('canvas').getContext('2d');
+		if (!_probe) _probe = document.createElement('canvas').getContext('2d');
 		_probe.fillStyle = '#000000';
 		_probe.fillStyle = colour;
 		const first = _probe.fillStyle;
@@ -1665,7 +1665,8 @@ const Fireworks = (() => {
 	}
 
 	function on(name, fn) {
-		(_handlers[name] ??= []).push(fn);
+		if (!_handlers[name]) _handlers[name] = [];
+		_handlers[name].push(fn);
 		return api;
 	}
 

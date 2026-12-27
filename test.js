@@ -797,7 +797,9 @@ Fireworks.reset();
 Fireworks.set(quiet);
 
 const info = Fireworks.debugInfo();
-const banner = require('fs').readFileSync(require('path').join(__dirname, 'fireworks.js'), 'utf8').match(/fireworks-fx v(\S+)/)[1];
+const source = require('fs').readFileSync(require('path').join(__dirname, 'fireworks.js'), 'utf8');
+const banner = source.match(/fireworks-fx v(\S+)/)[1];
+assert.ok(!/\?\?=|\|\|=|&&=/.test(source), 'logical assignment is newer than the browsers in the README and the node in package.json');
 assert.strictEqual(info.version, banner, 'debugInfo should report the version in the banner');
 assert.ok(info.warnings.length > 0, 'debugInfo should carry the recent warnings');
 assert.ok(info.options && info.state, 'debugInfo should carry the options and the state');
