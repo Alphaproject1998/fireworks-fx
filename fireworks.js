@@ -1723,7 +1723,8 @@ const Fireworks = (() => {
 
 	function destroy() {
 		stop({fade: false});
-		document.getElementById('FireworksStyles')?.remove();
+		// A second copy, bundled in with something else, shares the one style block
+		if (!document.querySelector('.fireworksfx-canvas')) document.getElementById('FireworksStyles')?.remove();
 		for (const key in _handlers) delete _handlers[key];
 		_warnedOnce.clear();
 

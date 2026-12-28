@@ -130,7 +130,7 @@ global.document = {
 	hasFocus: () => true,
 	createElement: makeElement,
 	getElementById: id => byId[id] ?? null,
-	querySelector: selector => byId[selector.replace('#', '')] ?? null,
+	querySelector: selector => byId[selector.replace('#', '')] ?? body.children.find(el => el.classList.contains(selector.replace('.', ''))) ?? null,
 	addEventListener: (name, fn) => (listeners[name] ??= []).push(fn),
 	removeEventListener: (name, fn) => {
 		const list = listeners[name] ?? [];
@@ -901,6 +901,15 @@ async function fades() {
 	assert.ok(Object.values(listeners).every(list => !list.length), 'destroy should remove every listener it added');
 	await wait(80);
 	assert.strictEqual(body.children.length, 0, 'a fade cut short by destroy should not come back');
+
+	delete require.cache[require.resolve('./fireworks.js')];
+	const other = require('./fireworks.js');
+	other.start(quiet);
+	Fireworks.start(quiet);
+	Fireworks.destroy();
+	assert.strictEqual(head.children.length, 1, 'destroy should leave the styles for another copy that is still running');
+	other.destroy();
+	assert.strictEqual(head.children.length, 0, 'and the last one should take them');
 }
 
 fades().then(() => console.log('all checks passed'), error => {
