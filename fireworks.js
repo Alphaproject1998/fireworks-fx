@@ -53,6 +53,7 @@ const Fireworks = (() => {
 		edgeOutset: 70,
 		skyZone: {x: [0.12, 0.88], y: [0.1, 0.55]},
 
+		maxFps: 0,
 		targetFps: 50,
 		autoDegrade: true,
 		fadeIn: 0,
@@ -188,6 +189,7 @@ const Fireworks = (() => {
 	let _fadeTimer = 0;
 	let _rafId = 0;
 	let _lastTime = 0;
+	let _due = 0;
 	let _resizePending = 0;
 	let _clock = 0;
 	let _sweepAt = 0;
@@ -1092,6 +1094,7 @@ const Fireworks = (() => {
 		if (_perf.window < 0.5) return;
 
 		const fps = _perf.frames / _perf.window;
+		_perf.fps = fps;
 		// The fastest frame in the window stands in for what the display can deliver.
 		// Without it a 30fps cap, which Low Power Mode and battery saving both impose, reads as load and every burst shrinks to a quarter
 		const capable = 1 / _perf.minDt;
@@ -1102,10 +1105,12 @@ const Fireworks = (() => {
 		if (!_opts.autoDegrade) {
 			_perf.scale = 1;
 		} else {
-			const target = Math.min(_opts.targetFps, capable * 0.9);
+			// A cap can land on uneven frames, so the fastest one overstates what the loop is allowed to do
+			const cap = _opts.maxFps > 0 ? _opts.maxFps : Infinity;
+			const target = Math.min(_opts.targetFps, capable * 0.9, cap * 0.9);
 			// Shed by spawning less, never by killing what is already up: a burst losing half its sparks mid-flight looks broken.
 			// 24 is the floor no display excuses, so below it the cause is load wherever it came from
-			if (fps < target * 0.85 || fps < 24) _perf.scale = Math.max(0.25, _perf.scale - 0.15);
+			if (fps < target * 0.85 || fps < Math.min(24, cap * 0.8)) _perf.scale = Math.max(0.25, _perf.scale - 0.15);
 			else if (fps > target && _perf.scale < 1) _perf.scale = Math.min(1, _perf.scale + 0.05);
 		}
 
@@ -1155,12 +1160,18 @@ const Fireworks = (() => {
 
 	function _frame(now) {
 		_rafId = requestAnimationFrame(_frame);
+		const budget = _opts.maxFps > 0 ? 1000 / _opts.maxFps : 0;
+		if (budget) {
+			// The 1ms is for frames that land a hair early, which would otherwise be thrown away and halve the rate
+			if (now < _due - 1) return;
+			// Counted from when the frame was due rather than when it came, so 60 on a 144Hz screen averages 60 and not 48
+			_due = now - _due > budget ? now + budget : _due + budget;
+		}
 		const raw = (now - _lastTime) / 1000;
 		// Clamped so a stalled tab or a long task does not teleport a burst across the page
-		const dt = Math.min(raw, 0.05);
+		const dt = Math.min(raw, Math.max(0.05, budget * 0.0015));
 		_lastTime = now;
 		if (dt <= 0) return;
-		_perf.fps += (1 / Math.max(raw, 0.001) - _perf.fps) * 0.1;
 
 		const generation = _generation;
 		_step(dt);
@@ -1184,6 +1195,7 @@ const Fireworks = (() => {
 		if (_rafId || _paused || !_canvas) return;
 		if (_away()) return;
 		_lastTime = performance.now();
+		_due = 0;
 		// The loop sleeps between shows, and a window spanning the gap would average in frames from minutes ago
 		_perf.window = 0;
 		_perf.frames = 0;

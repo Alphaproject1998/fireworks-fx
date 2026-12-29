@@ -756,6 +756,10 @@
 
 	<h2>Performance</h2>
 	<div class="row">
+		<label for="MaxFps">Max fps <span id="MaxFpsValue"></span></label>
+		<input type="range" id="MaxFps" min="0" max="144" step="1">
+	</div>
+	<div class="row">
 		<label for="TargetFps">Target fps <span id="TargetFpsValue"></span></label>
 		<input type="range" id="TargetFps" min="24" max="120" step="1">
 	</div>
@@ -948,6 +952,7 @@ Fireworks.burst('sky', {colour: [180, 260]});</code></pre>
 		SkyTop: {path: 'skyZone.y', end: 0, gap: 0.05, format: percent},
 		SkyBottom: {path: 'skyZone.y', end: 1, gap: 0.05, format: percent},
 
+		MaxFps: {path: 'maxFps', format: v => v || 'off'},
 		TargetFps: {path: 'targetFps', format: v => v},
 	};
 
@@ -1092,6 +1097,7 @@ Fireworks.burst('sky', {colour: [180, 260]});</code></pre>
 		PointerClick: ['pointer.click', 'What a click does: launch, burst, a shell name to launch that shell, or false. Only while start() has it running. Listeners sit on the window and the canvas is pointer-events: none, so the page keeps its clicks.'],
 		PointerAim: ['pointer.aim', 'Show rockets target the pointer instead of the sky.'],
 		PointerIgnore: ['pointer.ignore', 'Clicks inside anything matching this selector are left to the page. Drop [data-fireworks-ignore] and this panel starts launching rockets.'],
+		MaxFps: ['maxFps', 'Frame rate cap. Saves battery without losing any sparks. 0 runs as fast as the screen does.'],
 		TargetFps: ['targetFps', 'What the governor aims to hold, or 90% of what the display manages if that is lower, so a 30fps cap from battery saving is not read as load.'],
 		ReducedMotion: ['respectReducedMotion', 'reduce drops the auto show and thins explicit calls, block stops everything, ignore runs regardless. It counts from the moment the setting is turned on, even mid-show. In code, true and false read as block and ignore, as they do in snow-fx and critter-fx.'],
 		AutoDegrade: ['autoDegrade', 'Spawn fewer sparks while fps sits under target, and creep back once it recovers.'],

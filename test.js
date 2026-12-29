@@ -515,6 +515,32 @@ assert.ok(Fireworks.state().scale < 1, 'the governor should have shed before the
 Fireworks.stop();
 assert.strictEqual(Fireworks.state().scale, 1, 'stop should hand the next run a full scale');
 
+// [refresh rate, cap, frames expected in ten seconds]
+for (const [hz, maxFps, expected] of [[60, 0, 600], [60, 30, 300], [60, 40, 400], [60, 20, 200], [60, 10, 100], [144, 60, 600], [165, 125, 1250], [30, 60, 300]]) {
+	Fireworks.set({maxFps});
+	Fireworks.burst({x: 600, y: 300}, {...spark, life: 20});
+	let ticks = 0;
+	let travelled = 0;
+	const count = ({dt}) => {
+		ticks++;
+		travelled += dt;
+	};
+	Fireworks.on('tick', count);
+	frames(hz * 10, 1000 / hz);
+	Fireworks.off('tick', count);
+	assert.ok(Math.abs(ticks - expected) <= 3, `maxFps ${maxFps} at ${hz}Hz should draw about ${expected} frames, drew ${ticks}`);
+	assert.ok(Math.abs(travelled - 10) < 0.2, `maxFps ${maxFps} at ${hz}Hz should not slow the sparks down, ten seconds moved them ${travelled.toFixed(2)}`);
+	assert.ok(Math.abs(Fireworks.state().fps - expected / 10) < 2.5, `maxFps ${maxFps} at ${hz}Hz should read about ${expected / 10}fps, read ${Fireworks.state().fps.toFixed(1)}`);
+	assert.strictEqual(Fireworks.state().scale, 1, `maxFps ${maxFps} at ${hz}Hz is a choice, not load`);
+	Fireworks.stop();
+}
+Fireworks.set({maxFps: 40});
+Fireworks.burst({x: 600, y: 300}, {...spark, life: 20});
+frames(60, 100);
+assert.ok(Fireworks.state().scale < 1, 'real load should still shrink the bursts under a cap');
+Fireworks.stop();
+Fireworks.set({maxFps: 0});
+
 reducedMotion = true;
 Fireworks.set({respectReducedMotion: 'reduce'});
 Fireworks.start({show: {enabled: true}});

@@ -88,7 +88,8 @@ Set at `start(opts)` or any time with `set(opts)`. Anything that takes a range a
 | `edgeInset` | `40` | Keeps edge launches this far from the corners |
 | `edgeOutset` | `70` | How far outside the stage a launch starts, so rockets fly in rather than appear on the edge |
 | `skyZone` | `{x: [0.12, 0.88], y: [0.1, 0.55]}` | The part of the stage `'sky'` resolves inside |
-| `targetFps` | `50` | What the governor aims to hold, or 90% of what the display manages if that is lower, so a 30fps cap from battery saving is not read as load |
+| `maxFps` | `0` | Frame rate cap, for saving battery without losing any sparks. `0` is as fast as the screen goes |
+| `targetFps` | `50` | What the governor aims to hold, or 90% of what the display manages if that is lower, so a 30fps cap from battery saving is not read as load. The same goes for a `maxFps` cap |
 | `autoDegrade` | `true` | Spawn fewer sparks when frames get expensive |
 | `fadeIn` | `0` | Canvas fade in, in ms, when the stage is built. The canvas starts empty, so a fade would only dim the first rockets, which is why it is off |
 | `fadeOut` | `600` | Canvas fade out, in ms, on `stop()`. Whatever is already in the air keeps flying while it fades |
