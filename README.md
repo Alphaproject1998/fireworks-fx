@@ -9,7 +9,7 @@ Configurable fireworks for the web: rockets that fly a chosen path, shells that 
 <script>Fireworks.start();</script>
 ```
 
-That is the whole setup. Everything below is optional.
+Put both at the end of `<body>`, since that is where the canvas goes. That is the whole setup. Everything below is optional.
 
 **[Live demo](https://alphaproject1998.github.io/fireworks-fx/demo.html)** - every option and every shell field has a control, and it prints the `Fireworks.start()` call (plus a `registerShell()` for an edited shell) for whatever you set, so it doubles as a config builder. It is `demo.html` from the repo, so cloning and opening it locally gets you the same page.
 
@@ -31,6 +31,12 @@ npm install fireworks-fx
 
 ```html
 <script src="https://unpkg.com/fireworks-fx"></script>
+```
+
+jsDelivr minifies it for you, which is less than half the size:
+
+```html
+<script src="https://cdn.jsdelivr.net/npm/fireworks-fx/fireworks.min.js"></script>
 ```
 
 A script tag attaches `window.Fireworks`, and the same object comes back from `require('fireworks-fx')`. No build step either way.
@@ -62,7 +68,7 @@ Fireworks.on('burst', ({x, y}) => console.log('bang at', x, y));
 
 ## Browser support
 
-Anything with `<canvas>` and `requestAnimationFrame`, which is every browser released since 2020.
+Every browser since early 2020: Chrome and Edge 80, Firefox 74, Safari 13.1.
 
 ## Options
 
@@ -251,7 +257,7 @@ Every handler is free to call `stop()`, `set()` or `reset()`, even mid-frame.
 
 ## Notes
 
-- `layer: 'behind'` only works if nothing in the page paints an opaque background over the negative z-index canvas. Give `<body>` a transparent background and put the page's own background on a wrapper, or on `<html>`.
+- `layer: 'behind'` only works if nothing in the page paints a background over the negative z-index canvas. Put the page's background on `<html>` or on `<body>`, not on both, and leave any wrapper that fills the page without one.
 - The sparks add light, so the defaults are tuned for a dark page. Over a white background the white cores and soft halos lose most of their contrast.
 - Each distinct colour is one sprite in a 64 cell atlas, and `rainbow` alone takes 24. Once it is full, a new colour takes over the cell that has gone unused the longest. The limit is 64 colours in the air at the same moment, and past that a new one borrows the first sprite.
 
