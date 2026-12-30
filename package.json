@@ -1,6 +1,6 @@
 {
 	"name": "fireworks-fx",
-	"version": "0.1.0",
+	"version": "0.1.1",
 	"description": "Configurable canvas fireworks for the browser: rockets, shells, trails, pointer interaction. No dependencies.",
 	"main": "fireworks.js",
 	"browser": "fireworks.js",

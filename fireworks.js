@@ -1,5 +1,5 @@
 /*!
- * fireworks-fx v0.1.0
+ * fireworks-fx v0.1.1
  * https://github.com/Alphaproject1998/fireworks-fx
  * (c) 2026 Jack Briggs (Alphaproject) - MIT License
  */
@@ -127,7 +127,7 @@ const Fireworks = (() => {
 		pistil: value => value === null || _isPlain(value),
 	};
 
-	const VERSION = '0.1.0';
+	const VERSION = '0.1.1';
 	const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
 	const CELL = 64;
 	// The spark sprite is mostly falloff, so a cell drawn at four times the particle size reads as that size
