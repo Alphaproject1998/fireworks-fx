@@ -1711,7 +1711,7 @@ Fireworks.burst('sky', {colour: [180, 260]});</code></pre>
 			`fps        ${s.fps.toFixed(1)}`,
 			`particles  ${s.particles} / ${s.pool}`,
 			`queued     ${s.queued}`,
-			`degrade    ${(s.scale * 100).toFixed(0)}%`,
+			`degrade    ${(s.degradeScale * 100).toFixed(0)}%`,
 			`sprites    ${s.sprites}`,
 		].join('\n');
 	}, 500);

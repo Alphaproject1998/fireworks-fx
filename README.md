@@ -236,7 +236,7 @@ Fireworks.shells                      // array of names
 Fireworks.palettes                    // array of names
 ```
 
-Everything except `get()`, `shell()`, `state()` and `debugInfo()` returns `Fireworks`, so calls chain. `state()` reports `running, paused, show, particles, pool, queued, sprites, fps, scale, reducedMotion`.
+Everything except `get()`, `shell()`, `state()` and `debugInfo()` returns `Fireworks`, so calls chain. `state()` reports `running, paused, show, particles, pool, queued, sprites, fps, degradeScale, reducedMotion`.
 
 `debugInfo()` returns the version, the browser, the viewport and pixel ratio, reduced motion, the state, the options actually in effect, the registered shells and the last few warnings. If something looks wrong, run `console.log(JSON.stringify(Fireworks.debugInfo(), null, 2))` on the page where it happens and put the output in the issue.
 

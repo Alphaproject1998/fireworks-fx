@@ -486,6 +486,7 @@ frames(20, 100);
 assert.ok(Fireworks.state().scale < firstCut, 'then cut again if it was not enough');
 assert.ok(degrades > 0, 'shedding should fire degrade');
 const shed = Fireworks.state().scale;
+assert.strictEqual(Fireworks.state().degradeScale, shed, 'the name snow-fx and critter-fx use should read the same');
 frames(600, 8);
 assert.ok(Fireworks.state().scale > shed, 'the governor should recover once frames are cheap');
 Fireworks.stop();

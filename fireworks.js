@@ -1725,6 +1725,8 @@ const Fireworks = (() => {
 			queued: _queue.length,
 			sprites: _spriteColours.length,
 			fps: _perf.fps,
+			degradeScale: _perf.scale,
+			// What 0.1.0 called it
 			scale: _perf.scale,
 			reducedMotion: _reducedMotion(),
 		};
