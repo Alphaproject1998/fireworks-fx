@@ -201,7 +201,7 @@ const Fireworks = (() => {
 	const _pointer = {x: 0, y: 0, active: false};
 	let _pointerBound = false;
 
-	const _perf = {fps: 60, scale: 1, window: 0, frames: 0, minDt: Infinity};
+	const _perf = {fps: 0, scale: 1, window: 0, frames: 0, minDt: Infinity, cooldown: 0};
 	const _from = {x: 0, y: 0};
 	const _to = {x: 0, y: 0};
 	const _handlers = {};
@@ -1091,7 +1091,7 @@ const Fireworks = (() => {
 		_perf.window += raw;
 		_perf.frames++;
 		if (raw < _perf.minDt) _perf.minDt = raw;
-		if (_perf.window < 0.5) return;
+		if (_perf.window < 1) return;
 
 		const fps = _perf.frames / _perf.window;
 		_perf.fps = fps;
@@ -1104,14 +1104,22 @@ const Fireworks = (() => {
 
 		if (!_opts.autoDegrade) {
 			_perf.scale = 1;
+			_perf.cooldown = 0;
+		} else if (_perf.cooldown > 0) {
+			// A cut only reaches what is launched after it, so the next one waits until it has had time to show
+			_perf.cooldown--;
 		} else {
 			// A cap can land on uneven frames, so the fastest one overstates what the loop is allowed to do
 			const cap = _opts.maxFps > 0 ? _opts.maxFps : Infinity;
 			const target = Math.min(_opts.targetFps, capable * 0.9, cap * 0.9);
 			// Shed by spawning less, never by killing what is already up: a burst losing half its sparks mid-flight looks broken.
 			// 24 is the floor no display excuses, so below it the cause is load wherever it came from
-			if (fps < target * 0.85 || fps < Math.min(24, cap * 0.8)) _perf.scale = Math.max(0.25, _perf.scale - 0.15);
-			else if (fps > target && _perf.scale < 1) _perf.scale = Math.min(1, _perf.scale + 0.05);
+			if (fps < target * 0.85 || fps < Math.min(24, cap * 0.8)) {
+				_perf.scale = Math.max(0.2, _perf.scale - 0.15);
+				_perf.cooldown = 2;
+			} else if (fps > target * 1.05 && _perf.scale < 1) {
+				_perf.scale = Math.min(1, _perf.scale + 0.05);
+			}
 		}
 
 		if (_perf.scale !== previous) _emit('degrade', {fps, scale: _perf.scale, live: _count});
@@ -1177,7 +1185,8 @@ const Fireworks = (() => {
 		_step(dt);
 		if (generation !== _generation) return;
 		_draw(dt);
-		_governor(raw);
+		// Browsers throttle a hidden tab to about a frame a second, which would read as load
+		if (!document.hidden) _governor(raw);
 		if (_handlers.tick) _emit('tick', {dt, fps: _perf.fps});
 		if (generation !== _generation) return;
 
@@ -1548,6 +1557,7 @@ const Fireworks = (() => {
 		if (_pool) _resetPool();
 		// The next run measures its own frames, rather than starting at whatever this one was cut down to
 		_perf.scale = 1;
+		_perf.cooldown = 0;
 		_destroyCanvas();
 		while (_cleanups.length) _cleanups.pop()();
 		_pointerBound = false;

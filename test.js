@@ -471,19 +471,34 @@ Fireworks.set({autoDegrade: true, targetFps: 50});
 Fireworks.burst({x: 600, y: 300}, {count: 200, life: 4});
 frames(60, 33);
 assert.strictEqual(Fireworks.state().scale, 1, `a steady 30fps should be read as the display's cap, scale was ${Fireworks.state().scale}`);
-drain();
+Fireworks.stop();
 
 let degrades = 0;
 Fireworks.on('degrade', () => degrades++);
 Fireworks.set({autoDegrade: true, targetFps: 50});
-Fireworks.burst({x: 600, y: 300}, {count: 200, life: 4});
-frames(30, 100);
-assert.ok(Fireworks.state().scale < 1, `the governor should shed at 10fps, scale was ${Fireworks.state().scale}`);
+Fireworks.burst({x: 600, y: 300}, {count: 200, life: 20});
+frames(11, 100);
+const firstCut = Fireworks.state().scale;
+assert.ok(firstCut < 1, `the governor should shed at 10fps, scale was ${firstCut}`);
+frames(17, 100);
+assert.strictEqual(Fireworks.state().scale, firstCut, 'and give a cut time to show before the next');
+frames(20, 100);
+assert.ok(Fireworks.state().scale < firstCut, 'then cut again if it was not enough');
 assert.ok(degrades > 0, 'shedding should fire degrade');
 const shed = Fireworks.state().scale;
-frames(200, 8);
+frames(600, 8);
 assert.ok(Fireworks.state().scale > shed, 'the governor should recover once frames are cheap');
-drain();
+Fireworks.stop();
+
+// Left running in a hidden tab, the browser's own throttling is not load either
+Fireworks.set({pauseWhenHidden: false});
+Fireworks.burst({x: 600, y: 300}, {count: 5, life: 20});
+global.document.hidden = true;
+frames(8, 1000);
+assert.strictEqual(Fireworks.state().scale, 1, 'a hidden tab should not shrink the bursts');
+global.document.hidden = false;
+Fireworks.stop();
+Fireworks.set({pauseWhenHidden: true});
 
 global.document.hidden = true;
 fire('visibilitychange');
